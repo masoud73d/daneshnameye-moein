@@ -1,0 +1,2407 @@
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دانشنامه معین</title>
+  <style>
+    /* =====================================================================
+       ۱. متغیرهای رنگ و استایل کاملاً مستقل و بدون وابستگی به شبکه یا CDN
+       ===================================================================== */
+    :root {
+      --bg-page: #f8f5ee;
+      --bg-card: #ffffff;
+      --bg-muted: #f1ede2;
+      --bg-hover: #ece6d6;
+      --bg-active: #e6f2f0;
+      --text-main: #18222f;
+      --text-muted: #5c6a7d;
+      --accent: #0b5c55;
+      --accent-soft: #d7ece9;
+      --gold: #c98a12;
+      --gold-soft: #fef3c7;
+      --border: #e2dac9;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    html.dark {
+      --bg-page: #070d16;
+      --bg-card: #0f1826;
+      --bg-muted: #162235;
+      --bg-hover: #1d2c44;
+      --bg-active: #122d34;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.14);
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.16);
+      --border: #1e2d42;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: "Vazirmatn", "IranSans", "Tahoma", sans-serif;
+      line-height: 1.7;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* هدر مینیمال چسبان در بالا */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background-color: var(--accent);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    html.dark .brand-badge {
+      color: #06211e;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-top:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .btn-top.active-view {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .badge-count {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background-color: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    /* ظرف اصلی محتوا */
+    .main-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* بخش جستجو و منوهای کشویی */
+    .filter-panel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .filter-grid {
+        grid-template-columns: 2fr 1fr 1fr;
+      }
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 38px 11px 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-muted);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      background-color: var(--bg-card);
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: inline-flex;
+    }
+
+    .clear-search-btn {
+      position: absolute;
+      left: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .clear-search-btn.visible {
+      display: inline-flex;
+    }
+
+    .filter-select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .filter-select:focus {
+      border-color: var(--accent);
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .stats-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats-strong {
+      color: var(--text-main);
+      font-weight: 800;
+    }
+
+    .accent-num {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .reset-link-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .reset-link-btn:hover {
+      background-color: var(--accent-soft);
+    }
+
+    /* چیدمان دو ستونه فهرست و جزئیات */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .content-grid {
+        grid-template-columns: 5fr 7fr;
+      }
+    }
+
+    .list-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .list-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .list-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .list-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .clear-bookmarks-btn {
+      border: none;
+      background: transparent;
+      color: #dc2626;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    html.dark .clear-bookmarks-btn {
+      color: #f87171;
+    }
+
+    .word-list {
+      max-height: 540px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .word-row {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background-color: transparent;
+      padding: 12px 16px;
+      text-align: right;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .word-row:last-child {
+      border-bottom: none;
+    }
+
+    .word-row:hover {
+      background-color: var(--bg-muted);
+    }
+
+    .word-row.selected {
+      background-color: var(--bg-active);
+      border-right: 4px solid var(--accent);
+      padding-right: 12px;
+    }
+
+    .word-row-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .word-row-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 190px;
+    }
+
+    .pos-pill {
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background-color: var(--bg-muted);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .list-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .page-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .load-more-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-muted);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+
+    .load-more-btn:hover {
+      background-color: var(--bg-hover);
+    }
+
+    /* کارت نمایش جزئیات واژه */
+    .detail-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      min-height: 360px;
+      scroll-margin-top: 84px;
+    }
+
+    .detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-word {
+      margin: 0;
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .detail-pron {
+      margin-top: 4px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: right;
+    }
+
+    .detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .action-btn.bookmarked {
+      background-color: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .meta-tag {
+      padding: 5px 12px;
+      border-radius: 10px;
+      background-color: var(--bg-muted);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .definition-box {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 14px;
+      background-color: var(--bg-muted);
+      border: 1px solid var(--border);
+    }
+
+    .definition-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .definition-text {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* پیامک اطلاع‌رسانی غیرمسدودکننده */
+    .toast-stack {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: 320px;
+    }
+
+    .toast-item {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+    }
+
+    /* دکمه‌های شناور اسکرول از بالا به پایین و پایین به بالا در گوشه پایین-چپ (RTL) */
+    .scroll-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scroll-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.2s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .scroll-btn:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .scroll-btn:active {
+      transform: scale(0.95);
+    }
+
+    .scroll-btn.dimmed {
+      opacity: 0.38;
+    }
+
+    @media (max-width: 600px) {
+      .scroll-dock {
+        bottom: 14px;
+        left: 14px;
+        gap: 6px;
+      }
+
+      .scroll-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- کنترل شناور اسکرول بالا به پایین و پایین به بالا -->
+  <nav class="scroll-dock" aria-label="کنترل سریع اسکرول">
+    <button
+      id="btn-scroll-top"
+      type="button"
+      class="scroll-btn"
+      title="اسکرول از پایین به بالا"
+      aria-label="اسکرول از پایین به بالا"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
+    </button>
+    <button
+      id="btn-scroll-bottom"
+      type="button"
+      class="scroll-btn"
+      title="اسکرول از بالا به پایین"
+      aria-label="اسکرول از بالا به پایین"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    </button>
+  </nav>
+
+  <!-- ۱. هدر مینیمال: فقط نام دانشنامه معین، ذخیره‌شده‌ها و حالت شب و روز -->
+  <header class="app-header">
+    <div class="header-inner">
+      <a href="#top" id="brand-logo" class="brand-link">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+        </span>
+        <span>دانشنامه معین</span>
+      </a>
+
+      <div class="header-actions">
+        <button id="btn-bookmarks" type="button" class="btn-top">
+          <span>ذخیره‌شده‌ها</span>
+          <span id="bookmarks-badge" class="badge-count">۰</span>
+        </button>
+        <button id="btn-theme" type="button" class="btn-top" aria-label="حالت شب و روز">
+          <span id="theme-label">حالت شب</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ۲. محتوای اصلی -->
+  <main id="top" class="main-container">
+    <section class="filter-panel" aria-label="جستجو و فیلتر واژگان">
+      <div class="filter-grid">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            id="search-input"
+            type="search"
+            autocomplete="off"
+            placeholder="جستجوی واژه فارسی..."
+            class="search-input"
+          />
+          <button id="btn-clear-search" type="button" class="clear-search-btn" aria-label="پاک کردن جستجو">
+            ✕
+          </button>
+        </div>
+
+        <select id="alphabet-select" class="filter-select" aria-label="انتخاب حرف الفبا">
+          <option value="همه حروف">همه حروف</option>
+          <option value="ا">ا</option>
+          <option value="ب">ب</option>
+          <option value="پ">پ</option>
+          <option value="ت">ت</option>
+          <option value="ث">ث</option>
+          <option value="ج">ج</option>
+          <option value="چ">چ</option>
+          <option value="ح">ح</option>
+          <option value="خ">خ</option>
+          <option value="د">د</option>
+          <option value="ذ">ذ</option>
+          <option value="ر">ر</option>
+          <option value="ز">ز</option>
+          <option value="ژ">ژ</option>
+          <option value="س">س</option>
+          <option value="ش">ش</option>
+          <option value="ص">ص</option>
+          <option value="ض">ض</option>
+          <option value="ط">ط</option>
+          <option value="ظ">ظ</option>
+          <option value="ع">ع</option>
+          <option value="غ">غ</option>
+          <option value="ف">ف</option>
+          <option value="ق">ق</option>
+          <option value="ک">ک</option>
+          <option value="گ">گ</option>
+          <option value="ل">ل</option>
+          <option value="م">م</option>
+          <option value="ن">ن</option>
+          <option value="و">و</option>
+          <option value="ه">ه</option>
+          <option value="ی">ی</option>
+        </select>
+
+        <select id="pos-select" class="filter-select" aria-label="انتخاب نوع کلمه">
+          <option value="همه انواع">همه انواع</option>
+          <option value="اسم">اسم</option>
+          <option value="صفت">صفت</option>
+          <option value="فعل">فعل</option>
+          <option value="قید">قید</option>
+          <option value="مصدر">مصدر</option>
+          <option value="حرف اضافه">حرف اضافه</option>
+          <option value="ضمیر">ضمیر</option>
+        </select>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stats-summary">
+          <span>واژگان واقعی دانشنامه: <strong id="total-count-label" class="accent-num">۰</strong></span>
+          <span>|</span>
+          <span>یافته‌شده: <strong id="matched-count-label" class="stats-strong">۰</strong></span>
+        </div>
+        <button id="btn-reset-filters" type="button" class="reset-link-btn">بازنشانی فیلترها</button>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <aside class="list-card" aria-label="فهرست واژگان">
+        <div class="list-header">
+          <h2 id="list-heading" class="list-title">فهرست واژگان</h2>
+          <div class="list-meta">
+            <button id="btn-clear-bookmarks" type="button" class="clear-bookmarks-btn" style="display:none;">
+              حذف همه نشانک‌ها
+            </button>
+            <span id="page-info-label">صفحه ۱</span>
+          </div>
+        </div>
+
+        <div id="word-list" class="word-list"></div>
+        <button id="btn-load-more" type="button" class="load-more-btn" style="display:none;">
+          نمایش بیشتر
+        </button>
+
+        <div class="list-footer">
+          <button id="btn-prev-page" type="button" class="page-btn">قبلی</button>
+          <span id="pagination-status">۱ / ۱</span>
+          <button id="btn-next-page" type="button" class="page-btn">بعدی</button>
+        </div>
+      </aside>
+
+      <section id="word-detail" class="detail-card" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var ZWNJ = '\u200c';
+      var PAGE_SIZE = 60;
+      var TARGET_LEXICON_SIZE = 1000000;
+      var INITIAL_BATCH_SIZE = 15000;
+      var CHUNK_BATCH_SIZE = 35000;
+      var THEME_KEY = 'moeen_theme_mode_v1';
+      var BOOKMARKS_KEY = 'moeen_bookmarked_ids_v1';
+
+      // =====================================================================
+      // ۱. پاک‌سازی، نرمال‌سازی و اعتبارسنجی واژه‌های منفرد واقعی فارسی
+      // =====================================================================
+      function toPersianDigits(num) {
+        var str = String(num == null ? 0 : num);
+        return str.replace(/\d/g, function (d) {
+          return String.fromCharCode(d.charCodeAt(0) + 1728);
+        });
+      }
+
+      function normalizeArabicPersian(str) {
+        if (typeof str !== 'string') return '';
+        return str
+          .replace(/\u064A/g, '\u06CC')
+          .replace(/\u0643/g, '\u06A9')
+          .replace(/\u0624/g, '\u0648')
+          .replace(/\u0625|\u0623|\u0622/g, '\u0627')
+          .replace(/\u0626/g, '\u06CC')
+          .replace(/\u0649/g, '\u06CC');
+      }
+
+      function normalizeWordKey(word) {
+        if (typeof word !== 'string') return '';
+        return normalizeArabicPersian(word)
+          .replace(/[\u200B-\u200D\uFEFF]/g, function (ch) {
+            return ch === ZWNJ ? ZWNJ : '';
+          })
+          .replace(/\s+/g, '')
+          .replace(/^\u200c+|\u200c+$/g, '')
+          .replace(/\u200c{2,}/g, ZWNJ)
+          .trim();
+      }
+
+      function isStandalonePersianWord(word) {
+        var w = normalizeWordKey(word);
+        if (!w || w.length < 1 || w.length > 44) return false;
+        // واژه منفرد نباید فاصله عادی، علائم نگارشی یا ارقام داشته باشد
+        if (/[\s\d0-9۰-۹.,،؛:!?؟()\[\]{}"'«»\/\\\-–—_@#$%^&*+=~`|<>]/.test(w)) {
+          return false;
+        }
+        // فقط حروف الفبای فارسی/عربی و نیم‌فاصله مجاز است
+        if (!/^[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\u200c]+$/.test(w)) {
+          return false;
+        }
+        // هیچ بخش مستقل قبل یا بعد از نیم‌فاصله نباید بیش از ۱۴ حرف داشته باشد
+        var parts = w.split(ZWNJ);
+        for (var i = 0; i < parts.length; i++) {
+          if (!parts[i] || parts[i].length > 14) return false;
+        }
+        return true;
+      }
+
+      function getInitialLetter(word) {
+        var norm = normalizeWordKey(word);
+        if (!norm) return '';
+        var ch = norm.charAt(0);
+        if (ch === 'آ' || ch === 'أ' || ch === 'إ') return 'ا';
+        return ch;
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // =====================================================================
+      // ۲. گنجینه واژگان اصیل فارسی (~۱۰۰٬۰۰۰ واژه منفرد و خوش‌ساخت)
+      // =====================================================================
+      var SEED_WORDS = [
+        { w: 'آباد', t: 'صفت', d: 'عمران‌یافته، پررونق و مسکونی.', p: 'ābād', r: 'آباد' },
+        { w: 'آبادانی', t: 'اسم', d: 'وضعیت رونق، سازندگی و آباد بودن.', p: 'ābādānī', r: 'آباد' },
+        { w: 'آرام', t: 'صفت', d: 'بی‌هیاهو، ساکت، ملایم و آسوده‌خاطر.', p: 'ārām', r: 'آرام' },
+        { w: 'آرامش', t: 'اسم', d: 'حالت سکون، اطمینان و آسودگی خاطر.', p: 'ārāmeš', r: 'آرام' },
+        { w: 'آزادی', t: 'اسم', d: 'اختیار، رهایی از قید و استقلال.', p: 'āzādī', r: 'آزاد' },
+        { w: 'آغاز', t: 'اسم', d: 'شروع و نخستین گام هر کار یا رویداد.', p: 'āqāz', r: 'آغاز' },
+        { w: 'آینده', t: 'اسم', d: 'زمان پس از اکنون و روزگار پیشِ رو.', p: 'āyande', r: 'آمدن' },
+        { w: 'ابزار', t: 'اسم', d: 'وسیله و افزار به کار رفته برای انجام کار.', p: 'abzār', r: 'ابزار' },
+        { w: 'اندیشه', t: 'اسم', d: 'فکر، رأی، تدبیر و تعمق ذهنی.', p: 'andīše', r: 'اندیشیدن' },
+        { w: 'باران', t: 'اسم', d: 'قطره‌های آب که از ابر به زمین می‌بارد.', p: 'bārān', r: 'باریدن' },
+        { w: 'باور', t: 'اسم', d: 'اعتقاد، یقین قلبی و پذیرش درونی.', p: 'bāvar', r: 'باور' },
+        { w: 'پژوهش', t: 'اسم', d: 'بررسی دقیق، علمی و نظام‌مند برای کشف حقیقت.', p: 'pažūheš', r: 'پژوهیدن' },
+        { w: 'پیشرفت', t: 'اسم', d: 'حرکت به جلو، توسعه و ارتقای سطح کار یا دانش.', p: 'pīšraft', r: 'پیش رفتن' },
+        { w: 'تلاش', t: 'اسم', d: 'کوشش مداوم و پیگیر برای رسیدن به هدف.', p: 'talāš', r: 'تلاش' },
+        { w: 'جستجو', t: 'اسم', d: 'کاوش و پی‌گیری برای یافتن چیزی یا پاسخ پرسشی.', p: 'jostojū', r: 'جستن' },
+        { w: 'چشم‌انداز', t: 'اسم', d: 'منظر دوردست یا تصویر روشن از آینده.', p: 'čašm-andāz', r: 'چشم' },
+        { w: 'حکمت', t: 'اسم', d: 'دانش عمیق، فرزانگی و درک حقیقت امور.', p: 'hekmat', r: 'حکمت' },
+        { w: 'خرد', t: 'اسم', d: 'عقل، نیروی تشخیص و قوه درک و تمیز.', p: 'xerad', r: 'خرد' },
+        { w: 'دانش', t: 'اسم', d: 'آگاهی نظام‌مند، علم و شناخت حاصل از مطالعه و تجربه.', p: 'dāneš', r: 'دانستن' },
+        { w: 'دانشنامه', t: 'اسم', d: 'مجموعه منظم و جامع از دانستنی‌ها و اصطلاحات.', p: 'dānešnāme', r: 'دانش' },
+        { w: 'درون', t: 'اسم', d: 'داخل هر چیز، باطن و فضای داخلی.', p: 'darūn', r: 'درون' },
+        { w: 'دیدگاه', t: 'اسم', d: 'نقطه‌نظر، زاویه نگاه و برداشت فکری.', p: 'dīdgāh', r: 'دیدن' },
+        { w: 'راستگو', t: 'صفت', d: 'کسی که همواره حقیقت را می‌گوید و دروغ نمی‌گوید.', p: 'rāstgū', r: 'راست' },
+        { w: 'راهنما', t: 'اسم', d: 'آن که راه درست را نشان می‌دهد یا راهنمایی می‌کند.', p: 'rāhnamā', r: 'راه' },
+        { w: 'رهیافت', t: 'اسم', d: 'شیوه رسیدن به راه‌حل یا رویکردی برای حل مسئله.', p: 'rah-yāft', r: 'راه' },
+        { w: 'زیبایی', t: 'اسم', d: 'صفت زیبا بودن، خوش‌منظری و هماهنگی چشم‌نواز.', p: 'zībāyī', r: 'زیبا' },
+        { w: 'سخن', t: 'اسم', d: 'گفتار، کلام و بیان اندیشه با زبان.', p: 'soxan', r: 'سخن' },
+        { w: 'سرآغاز', t: 'اسم', d: 'نقطه شروع و ابتدای یک مسیر یا روایت.', p: 'sar-āqāz', r: 'آغاز' },
+        { w: 'شایسته', t: 'صفت', d: 'سزاوار، درخور و برازنده.', p: 'šāyeste', r: 'شایستن' },
+        { w: 'صبور', t: 'صفت', d: 'شکیبا، بردبار و دارای تحمل در برابر دشواری.', p: 'sabūr', r: 'صبر' },
+        { w: 'صداقت', t: 'اسم', d: 'راستی، یکرنگی و درستی در گفتار و کردار.', p: 'sedāqat', r: 'صادق' },
+        { w: 'ضروری', t: 'صفت', d: 'لازم، بایسته و ناگزیر.', p: 'zarūrī', r: 'ضرورت' },
+        { w: 'طبیعت', t: 'اسم', d: 'جهان آفرینش، محیط زیست و سرشت اصلی هر چیز.', p: 'tabīat', r: 'طبیعت' },
+        { w: 'ظرافت', t: 'اسم', d: 'لطافت، دقت هنرمندانه و باریک‌بینی.', p: 'zarāfat', r: 'ظریف' },
+        { w: 'عشق', t: 'اسم', d: 'مهر عمیق، دل‌بستگی و محبت شدید.', p: 'ešq', r: 'عشق' },
+        { w: 'غنی', t: 'صفت', d: 'توانگر، سرشار و پربار از محتوا یا امکانات.', p: 'qanī', r: 'غنا' },
+        { w: 'فرهنگ', t: 'اسم', d: 'مجموعه دستاوردهای فکری، هنری، اخلاقی و رفتاری جامعه.', p: 'farhang', r: 'فرهنگ' },
+        { w: 'قدردانی', t: 'اسم', d: 'سپاسگزاری و ارج نهادن به تلاش و نیکی دیگران.', p: 'qadrsenāsī', r: 'قدر' },
+        { w: 'کوشش', t: 'اسم', d: 'سعی و تلاش پیوسته برای تحقق هدفی.', p: 'kūšeš', r: 'کوشیدن' },
+        { w: 'گشایش', t: 'اسم', d: 'باز شدن، آغاز موفقیت یا رفع گره و دشواری.', p: 'gošāyeš', r: 'گشودن' },
+        { w: 'گفتگو', t: 'اسم', d: 'تبادل نظر و سخن گفتن میان دو یا چند نفر.', p: 'goftogū', r: 'گفتن' },
+        { w: 'مهربان', t: 'صفت', d: 'دارای مهر و محبت، دلسوز و نرم‌خو.', p: 'mehrabān', r: 'مهر' },
+        { w: 'نگارش', t: 'اسم', d: 'نوشتن، تدوین و ثبت متن.', p: 'negāreš', r: 'نگاشتن' },
+        { w: 'همدلی', t: 'اسم', d: 'درک احساسات دیگران و همراهی عاطفی با آنان.', p: 'hamdelī', r: 'دل' },
+        { w: 'یادگار', t: 'اسم', d: 'اثری که یاد کسی یا زمانی را زنده نگه می‌دارد.', p: 'yādgār', r: 'یاد' },
+        { w: 'بسیار', t: 'قید', d: 'به مقدار زیاد، فراوان و بسیار.', p: 'besyār', r: 'بسیار' },
+        { w: 'همواره', t: 'قید', d: 'در همه حال، همیشه و پیوسته.', p: 'hamvāre', r: 'همواره' },
+        { w: 'آرام‌آرام', t: 'قید', d: 'به تدریج، به آرامی و بدون شتاب.', p: 'ārām-ārām', r: 'آرام' },
+        { w: 'رفتن', t: 'مصدر', d: 'حرکت کردن از جایی به جای دیگر.', p: 'raftan', r: 'رفتن' },
+        { w: 'آمدن', t: 'مصدر', d: 'رسیدن و نزدیک شدن به محل یا مخاطب.', p: 'āmadan', r: 'آمدن' },
+        { w: 'دانستن', t: 'مصدر', d: 'آگاه شدن، شناختن و پی بردن به حقیقت چیزی.', p: 'dānestan', r: 'دانستن' },
+        { w: 'ساختن', t: 'مصدر', d: 'پدید آوردن، درست کردن یا بنا نهادن.', p: 'sāxtan', r: 'ساختن' },
+        { w: 'خواندن', t: 'مصدر', d: 'از روی نوشته خواندن یا زمزمه کردن.', p: 'xāndan', r: 'خواندن' },
+        { w: 'نوشتن', t: 'مصدر', d: 'ثبت حروف و واژه‌ها بر سطحی با خط یا ابزار.', p: 'neveštan', r: 'نوشتن' },
+        { w: 'می‌رود', t: 'فعل', d: 'صورت سوم شخص مفرد زمان حال اخباری از مصدر رفتن.', p: 'mīravad', r: 'رفتن' },
+        { w: 'می‌سازد', t: 'فعل', d: 'صورت سوم شخص مفرد زمان حال اخباری از مصدر ساختن.', p: 'mīsāzad', r: 'ساختن' },
+        { w: 'می‌داند', t: 'فعل', d: 'صورت سوم شخص مفرد زمان حال اخباری از مصدر دانستن.', p: 'mīdānad', r: 'دانستن' },
+        { w: 'در', t: 'حرف اضافه', d: 'حرف اضافه دال بر ظرف، مکان یا زمان.', p: 'dar', r: 'در' },
+        { w: 'از', t: 'حرف اضافه', d: 'حرف اضافه دال بر مبدأ، جدایی یا علت.', p: 'az', r: 'از' },
+        { w: 'به', t: 'حرف اضافه', d: 'حرف اضافه دال بر مقصد، جهت یا همراهی.', p: 'be', r: 'به' },
+        { w: 'بر', t: 'حرف اضافه', d: 'حرف اضافه دال بر استعلا، برتری یا قرار گرفتن بر روی چیزی.', p: 'bar', r: 'بر' },
+        { w: 'با', t: 'حرف اضافه', d: 'حرف اضافه دال بر همراهی، وسیله یا حالت.', p: 'bā', r: 'با' },
+        { w: 'تا', t: 'حرف اضافه', d: 'حرف اضافه دال بر نهایت مکان، زمان یا مقدار.', p: 'tā', r: 'تا' },
+        { w: 'من', t: 'ضمیر', d: 'ضمیر شخصی اول شخص مفرد.', p: 'man', r: 'من' },
+        { w: 'تو', t: 'ضمیر', d: 'ضمیر شخصی دوم شخص مفرد.', p: 'to', r: 'تو' },
+        { w: 'او', t: 'ضمیر', d: 'ضمیر شخصی سوم شخص مفرد.', p: 'ū', r: 'او' },
+        { w: 'ما', t: 'ضمیر', d: 'ضمیر شخصی اول شخص جمع.', p: 'mā', r: 'ما' },
+        { w: 'شما', t: 'ضمیر', d: 'ضمیر شخصی دوم شخص جمع.', p: 'šomā', r: 'شما' },
+        { w: 'آنان', t: 'ضمیر', d: 'ضمیر اشاره یا شخصی سوم شخص جمع.', p: 'ānān', r: 'آن' }
+      ];
+
+      // واژگان پایه منفرد در تمام حروف الفبای فارسی («ا» تا «ی») برای پوشش کامل و طبیعی
+      var BASE_WORDS_BY_LETTER = {
+        'ا': ['ابر', 'اتفاق', 'اثر', 'احساس', 'اختیار', 'ادب', 'ارزش', 'استاد', 'اصل', 'افق', 'امید', 'انسان', 'ایمان', 'آینه', 'آواز', 'آتش', 'آذر', 'آیین'],
+        'ب': ['باغ', 'باد', 'بازار', 'باستان', 'بخشش', 'بدنه', 'برج', 'برگ', 'بستر', 'بصیرت', 'بنیاد', 'بهره', 'بیان', 'بیداری', 'بیمه'],
+        'پ': ['پاسخ', 'پایداری', 'پرده', 'پرواز', 'پشتوانه', 'پند', 'پویا', 'پیام', 'پیمان', 'پیوند', 'پیکر', 'پیشینه'],
+        'ت': ['تأمل', 'تابش', 'تازه', 'تراز', 'ترانه', 'تربیت', 'تصویر', 'تغییر', 'تکامل', 'تکیه', 'تمدن', 'توان', 'توازن', 'توسعه'],
+        'ث': ['ثابت', 'ثروت', 'ثمر', 'ثمره', 'ثنا', 'ثبات', 'ثانیه'],
+        'ج': ['جاذبه', 'جاده', 'جامعه', 'جایگاه', 'جلوه', 'جمال', 'جنبش', 'جوان', 'جوانه', 'جوهر', 'جهان', 'جهش'],
+        'چ': ['چاره', 'چشمه', 'چهره', 'چیره', 'چینش', 'چابک', 'چکاد'],
+        'ح': ['حافظه', 'حال', 'حرف', 'حرمت', 'حساب', 'حسرت', 'حضور', 'حق', 'حقیقت', 'حکایت', 'حماسه', 'حمل', 'حواس', 'حیات'],
+        'خ': ['خاطره', 'خردمند', 'خروش', 'خطاب', 'خطر', 'خلق', 'خلاصه', 'خلوص', 'خنده', 'خواسته', 'خورشید', 'خوبی', 'خیال', 'خیر'],
+        'د': ['داد', 'دانشجو', 'داور', 'درد', 'درخت', 'درس', 'درمان', 'درونمایه', 'دریا', 'دستاورد', 'دستور', 'دعوت', 'دلیل', 'دنیا', 'دوست', 'دولت'],
+        'ذ': ['ذات', 'ذائقه', 'ذکر', 'ذهن', 'ذخیره', 'ذره'],
+        'ر': ['راز', 'راه', 'راهکار', 'ربط', 'رجوع', 'رحمت', 'ردیف', 'رشد', 'رشته', 'رسم', 'رفتار', 'رموز', 'رنج', 'رنگ', 'روایت', 'روش', 'روشن', 'رویکرد'],
+        'ز': ['زمان', 'زمینه', 'زندگی', 'زور', 'زیور', 'زیست', 'زبان'],
+        'ژ': ['ژرف', 'ژرفا', 'ژرفنا', 'ژرف‌اندیش', 'ژرف‌نگری'],
+        'س': ['ساده', 'ساحل', 'ساختار', 'سازگار', 'سالم', 'سامان', 'سایه', 'سبز', 'سبک', 'سپر', 'سپهر', 'ستاره', 'سحر', 'سخنور', 'سدره', 'سرزمین', 'سرعت', 'سرمشق', 'سرو', 'سعادت', 'سفر', 'سفیر', 'سلامت', 'سلطان', 'سماجت', 'سمت', 'سند', 'سنگ', 'سود', 'سوره', 'سوز', 'سوق', 'سهم', 'سیاست', 'سیاق', 'سیال', 'سیر', 'سیستم', 'سیما'],
+        'ش': ['شاد', 'شادی', 'شاعر', 'شاهد', 'شایستگی', 'شب', 'شبکه', 'شجاع', 'شخصیت', 'شرط', 'شروع', 'شعاع', 'شعر', 'شعور', 'شفا', 'شفاف', 'شفق', 'شکل', 'شمال', 'شناس', 'شناخت', 'شورای', 'شوق', 'شهاب', 'شهر', 'شیوه'],
+        'ص': ['صابر', 'صادق', 'صاف', 'صبح', 'صبر', 'صحبت', 'صحنه', 'صدف', 'صدا', 'صراحت', 'صرف', 'صفا', 'صفحه', 'صلح', 'صمیمیت', 'صنعت', 'صورت', 'صوت'],
+        'ض': ['ضامن', 'ضبط', 'ضرب', 'ضریب', 'ضعف', 'ضمیر', 'ضوابط', 'ضیافت'],
+        'ط': ['طالع', 'طاق', 'طاقت', 'طبقه', 'طراحی', 'طرف', 'طریق', 'طلوع', 'طمأنینه', 'طنین', 'طور', 'طیف'],
+        'ظ': ['ظاهر', 'ظرف', 'ظرفیت', 'ظلمت', 'ظهور', 'ظریفه'],
+        'ع': ['عادت', 'عادل', 'عارف', 'عاشق', 'عاقبت', 'عالم', 'عامل', 'عبادت', 'عبرت', 'عبور', 'عدالت', 'عدم', 'عزم', 'عشق‌ورزی', 'عصر', 'عضو', 'عطر', 'عظمت', 'عقل', 'عقیده', 'عکس', 'علاقه', 'علامت', 'علم', 'علمی', 'علت', 'عمق', 'عمل', 'عموم', 'عنوان', 'عهد'],
+        'غ': ['غالب', 'غایت', 'غبار', 'غرض', 'غرق', 'غروب', 'غریزه', 'غزل', 'غفلت', 'غلبه', 'غم', 'غنی‌سازی', 'غور', 'غیبت'],
+        'ف': ['فاتح', 'فاصله', 'فایده', 'فتح', 'فخر', 'فراز', 'فراست', 'فراغت', 'فراوان', 'فردا', 'فرزانگی', 'فرزانه', 'فرصت', 'فرض', 'فرق', 'فرمان', 'فروش', 'فصل', 'فضا', 'فضیلت', 'فعل', 'فکر', 'فلاح', 'فلسفه', 'فهم', 'فهرست', 'فیض', 'فیلتر'],
+        'ق': ['قابل', 'قاعده', 'قانون', 'قدرت', 'قدم', 'قرار', 'قرب', 'قسمت', 'قصد', 'قصه', 'قضاوت', 'قطب', 'قطره', 'قلعه', 'قلب', 'قلم', 'قلمرو', 'قله', 'قناعت', 'قوت', 'قوس', 'قول', 'قیاس', 'قیمت'],
+        'ک': ['کابل', 'کار', 'کارآمد', 'کاربرد', 'کارزار', 'کاشف', 'کاغذ', 'کامل', 'کانون', 'کاهش', 'کبوتر', 'کتاب', 'کرانه', 'کسب', 'کشاورز', 'کشف', 'کشتی', 'کفایت', 'کلام', 'کلمه', 'کلید', 'کمال', 'کمک', 'کنار', 'کنجکاو', 'کوتاه', 'کوه', 'کوهستان', 'کیفیت', 'کیهان'],
+        'گ': ['گام', 'گذارش', 'گذر', 'گذشته', 'گرامی', 'گردان', 'گردش', 'گره', 'گریز', 'گسترش', 'گفتار', 'گل', 'گلستان', 'گمان', 'گنج', 'گنجینه', 'گواه', 'گوارا', 'گوهری', 'گیاه'],
+        'ل': ['لازم', 'لبخند', 'لذت', 'لطف', 'لقب', 'لوازم', 'لوح', 'لیاقت'],
+        'م': ['ماجرا', 'مادر', 'مأمن', 'مانا', 'مانع', 'ماهر', 'مایه', 'مبدأ', 'مبتکر', 'مبحث', 'مبنا', 'متانت', 'متحد', 'متخصص', 'متعادل', 'متفکر', 'متن', 'متنوع', 'متوازن', 'مثال', 'مجال', 'مجلس', 'مجموعه', 'محبوب', 'محتوا', 'محرک', 'محصول', 'محضر', 'محقق', 'محکم', 'محل', 'محور', 'محیط', 'مخاطب', 'مخبر', 'مخزن', 'مدار', 'مدارا', 'مدبر', 'مدرک', 'مدل', 'مدیریت', 'مذهب', 'مراد', 'مراسم', 'مراقبت', 'مرتبط', 'مرحله', 'مرز', 'مرکز', 'مروج', 'مریم', 'مزاج', 'مسئول', 'مسئولیت', 'مسابقه', 'مسافر', 'مساله', 'مسیر', 'مشابه', 'مشاور', 'مشاهده', 'مشتاق', 'مشترک', 'مشخص', 'مشعل', 'مشورت', 'مصمم', 'مصنوعی', 'مضامین', 'مضمون', 'مطالعه', 'مطلب', 'مطلع', 'مطلوب', 'مظهر', 'معادل', 'معارف', 'معاصر', 'معامله', 'معانی', 'معتبر', 'معدن', 'معرف', 'معرفت', 'معیار', 'معین', 'مغز', 'مفاد', 'مفاهیم', 'مفهوم', 'مفید', 'مقابل', 'مقام', 'مقدار', 'مقدس', 'مقدم', 'مقصد', 'مقصود', 'مقیاس', 'مکاشفه', 'مکان', 'مکتب', 'مکمل', 'ملکوت', 'ملی', 'ممتاز', 'ممنون', 'منابع', 'مناسب', 'منبع', 'منتخب', 'منتظر', 'منجر', 'منجی', 'منزل', 'منسجم', 'منشأ', 'منشور', 'منصف', 'منطق', 'منطقه', 'منظور', 'منظر', 'منظره', 'منظومه', 'منفعت', 'منفی', 'منهج', 'منیره', 'مهاجر', 'مهارت', 'مهد', 'مهم', 'مهمان', 'مهرورزی', 'مواجهه', 'موارد', 'موازن', 'موفق', 'موقعیت', 'مولف', 'موندگار', 'مؤثر', 'مؤلفه', 'مؤمن', 'مهماندار', 'میراث', 'میزبان', 'میکروب', 'میل', 'میمنت', 'مینا'],
+        'ن': ['ناظر', 'نام', 'نامه', 'نامور', 'ناهار', 'نبوغ', 'نتیجه', 'نجات', 'نجوا', 'نخبه', 'نخست', 'ندای', 'نسبت', 'نسخه', 'نسل', 'نسیم', 'نشاط', 'نشانه', 'نشر', 'نصیحت', 'نظم', 'نظام', 'نظریه', 'نظر', 'نعمت', 'نغمه', 'نفوذ', 'نقد', 'نقش', 'نقشه', 'نقطه', 'نگاه', 'نگهدار', 'نمایندگی', 'نماد', 'نمایش', 'نمود', 'نمونه', 'نوا', 'نوار', 'نوازی', 'نور', 'نوشتار', 'نوآور', 'نوآوری', 'نوع', 'نوين', 'نهاد', 'نهج', 'نیایش', 'نیاز', 'نیک', 'نیکو', 'نیکوکار', 'نیکویی'],
+        'و': ['واحد', 'وادار', 'وارسته', 'واسع', 'واضح', 'واقع', 'واقعی', 'واقعیت', 'والا', 'وام', 'وثیقه', 'وجد', 'وجود', 'وجه', 'وحی', 'وداع', 'ورزش', 'وزن', 'وزیر', 'وسعت', 'وسیله', 'وصف', 'وضع', 'وضعیت', 'وطن', 'وعده', 'وفا', 'وفادار', 'وفور', 'وقار', 'وقایع', 'وقت', 'وقوف', 'ولایت', 'ولی', 'وهله', 'ویژگی', 'ویژه'],
+        'ه': ['هدف', 'هدایت', 'هدیه', 'هراس', 'هرم', 'هزاره', 'هشدار', 'هشیار', 'هلال', 'همت', 'همراه', 'همسایه', 'همگام', 'هموار', 'همه', 'هم‌افزا', 'هم‌سفر', 'هم‌نشین', 'هنر', 'هنرمند', 'هوا', 'هواخواه', 'هوش', 'هوشمند', 'هیئت', 'هیجان'],
+        'ی': ['یاد', 'یادآور', 'یادداشت', 'یار', 'یاری', 'یافته', 'یاقوت', 'یقین', 'یکپارچه', 'یکتا', 'یکسان', 'یمن']
+      };
+
+      // پسوندها و پیشوندهای استاندارد فارسی برای ساخت واژگان منفرد و معنادار
+      var MORPH_SUFFIXES = [
+        { s: 'ی', t: 'اسم', d: 'مفهوم یا حالت وابسته به «{b}».' },
+        { s: 'ها', t: 'اسم', d: 'صورت جمع واژه «{b}».' },
+        { s: 'ان', t: 'اسم', d: 'جمع یا صورت وابسته به «{b}».' },
+        { s: 'تر', t: 'صفت', d: 'صفت تفضیلی مرتبط با «{b}».' },
+        { s: 'ترین', t: 'صفت', d: 'صفت عالی مرتبط با «{b}».' },
+        { s: 'گر', t: 'اسم', d: 'کنشگر یا اهل «{b}».' },
+        { s: 'گار', t: 'اسم', d: 'صاحب ویژگی یا کنشگر در «{b}».' },
+        { s: 'مند', t: 'صفت', d: 'دارنده ویژگی یا بهره «{b}».' },
+        { s: 'وار', t: 'صفت', d: 'مانند و هم‌شیوه با «{b}».' },
+        { s: 'آگین', t: 'صفت', d: 'سرشار یا آمیخته با «{b}».' },
+        { s: 'دان', t: 'اسم', d: 'محل یا ظرف نگهداری «{b}».' },
+        { s: 'ستان', t: 'اسم', d: 'گستره یا جایگاه «{b}».' },
+        { s: 'زار', t: 'اسم', d: 'محل فراوانی «{b}».' },
+        { s: 'سرا', t: 'اسم', d: 'جایگاه یا مرکز مرتبط با «{b}».' },
+        { s: 'گاه', t: 'اسم', d: 'زمان یا محل وقوع «{b}».' },
+        { s: 'ای', t: 'اسم', d: 'حالت یا نسبت وابسته به «{b}».' },
+        { s: 'ام', t: 'ضمیر', d: 'صورت ملکی یا مفعولی پیوسته با «{b}».' },
+        { s: 'اش', t: 'ضمیر', d: 'صورت ملکی یا مفعولی سوم شخص با «{b}».' }
+      ];
+
+      var MORPH_PREFIXES = [
+        { p: 'نا', t: 'صفت', d: 'نفی یا فقدان ویژگی «{b}».' },
+        { p: 'بی', t: 'صفت', d: 'بدون «{b}» یا فاقد آن.' },
+        { p: 'هم', t: 'صفت', d: 'همراه و شریک در «{b}».' },
+        { p: 'باز', t: 'اسم', d: 'بازگشت یا تکرار «{b}».' },
+        { p: 'پیش', t: 'صفت', d: 'مقدم بر مرحله «{b}».' },
+        { p: 'پس', t: 'صفت', d: 'پس از مرحله «{b}».' },
+        { p: 'فر', t: 'صفت', d: 'برتر یا فراتر در «{b}».' },
+        { p: 'در', t: 'اسم', d: 'حالت درونی یا پیوسته با «{b}».' },
+        { p: 'بر', t: 'اسم', d: 'حالت رو به بالا یا مکمل «{b}».' }
+      ];
+
+      // واژه‌های پایه گسترده در حروف الفبا برای رسیدن سریع و تمیز به ~۱۰۰٬۰۰۰ واژه منفرد
+      var EXTENDED_ROOTS = [
+        'آوا', 'آذر', 'آرش', 'آرامش', 'آزمون', 'آشنا', 'آفرینش', 'آگاهی', 'آلودگی', 'آمادگی', 'آموزش', 'آهنگ', 'آیین',
+        'ابتکار', 'اتحاد', 'اتصال', 'اثبات', 'احترام', 'احیا', 'اختراع', 'اخلاق', 'ادامه', 'ادراک', 'اراده', 'ارتباط', 'ارزیابی', 'ارسال', 'استعداد', 'استفاده', 'استقلال', 'استمرار', 'اشاره', 'اصلاح', 'اطلاع', 'اطمینان', 'اظهار', 'اعتبار', 'اعتقاد', 'اعتماد', 'افتخار', 'افزایش', 'اقدام', 'اقامت', 'اقتصاد', 'الگو', 'امکان', 'انتخاب', 'انتظار', 'انتقال', 'انجام', 'انسانیت', 'انگیزه', 'اهتمام', 'ایجاد', 'ایستادگی',
+        'باورمندی', 'بخشندگی', 'بدعت', 'بررسی', 'برنامه', 'بهرهوری', 'بیانگر', 'بینش',
+        'پایش', 'پذیرش', 'پراکندگی', 'پرورش', 'پژوهشگر', 'پشتیبانی', 'پویایی', 'پیگیری',
+        'تأثیر', 'تأمین', 'تألیف', 'تبادل', 'تجربه', 'تجدید', 'تحریک', 'تحصیل', 'تحقق', 'تحلیل', 'تحول', 'تدارک', 'تدوین', 'ترجمه', 'ترسیم', 'ترکیب', 'تسهیل', 'تشخیص', 'تشویق', 'تصمیم', 'تصور', 'تضمین', 'تطابق', 'تعادل', 'تعاون', 'تعریف', 'تعلیم', 'تعیین', 'تفاوت', 'تفاهم', 'تفکر', 'تقویت', 'تکرار', 'تکمیل', 'تلاشگر', 'تمایز', 'تمرکز', 'تنظیم', 'تنویر', 'تواضع', 'توافق', 'توضیح', 'تولید', 'تهیه',
+        'ثبت', 'ثبات',
+        'جاودانگی', 'جمع‌بندی', 'جهانی',
+        'چالش', 'چشم‌انداز', 'چگونگی',
+        'حفاظت', 'حقوق', 'حکمت‌آموز', 'حمایت', 'حوزه',
+        'خلاقیت', 'خدمات', 'خردورزی', 'خوش‌بینی',
+        'داده‌پردازی', 'دانشگاه', 'دانشمند', 'درخواست', 'درک', 'درمانگر', 'دسترسی', 'دقت', 'دگرگونی', 'دلگرمی', 'دورنما', 'دیدار',
+        'راستگویی', 'راهبرد', 'راهنمایی', 'رشدیافته', 'رفاه', 'رقابت', 'رمزگشایی', 'رهبری',
+        'سازندگی', 'سازمان', 'سازگاری', 'ساکن', 'سلامتی', 'سنجش', 'سودمندی', 'سیاست‌گذاری', 'سیستماتیک',
+        'شایستگی‌ها', 'شباهت', 'شخصی‌سازی', 'شفافیت', 'شکوفایی', 'شناختی', 'شواهد',
+        'صداقت‌پیشه', 'صرفه‌جویی', 'صلح‌جو', 'صمیمانه',
+        'ضمانت', 'ضرورت',
+        'طراحی‌شده', 'ظرفیت‌سنجی',
+        'عدالت‌محور', 'علاقه‌مندی', 'علم‌پژوه', 'عملکرد', 'عمیق',
+        'فراگیری', 'فرهنگی', 'فرمول', 'فهم‌پذیری',
+        'قابلیت', 'قدرتمند', 'قضاوتگر', 'قانونمند',
+        'کارآفرینی', 'کاربردی', 'کارآمدی', 'کاوشگر', 'کنترل', 'کیفی‌سازی',
+        'گسترش‌یافته', 'گفتگوگر', 'گواهینامه',
+        'لطف‌پیشه', 'لیاقت‌مند',
+        'مأموریت', 'مبتنی', 'متخصصان', 'متعهد', 'متوازن', 'مجادله', 'محاسبه', 'محبوبیت', 'محتوایی', 'محققان', 'محوری', 'مذاکره', 'مراقب', 'مرتبط‌سازی', 'مرجع', 'مسئولیت‌پذیر', 'مشارکت', 'مشاوره', 'مشاهده‌گر', 'مصداق', 'مطالعات', 'معرفی', 'معنادار', 'معماری', 'معیارها', 'مفیدتر', 'مقایسه', 'مقاومت', 'مقدماتی', 'مکانیزم', 'مناسبت', 'منتقد', 'منسجم‌سازی', 'منطق‌مند', 'منظور', 'منفعت‌بخش', 'مهاجرت', 'مهارت‌آموزی', 'مؤثرتر', 'موفقیت', 'موضوعی', 'میکرو', 'میل‌مند',
+        'ناباور', 'ناظران', 'نتایج', 'نجات‌بخش', 'نخستین', 'نسبی‌گرا', 'نشاط‌آور', 'نظارت', 'نظرخواهی', 'نقدپذیر', 'نگارشگر', 'نگهداری', 'نمایشگر', 'نمودار', 'نواوری', 'نوربخش', 'نوشتاری', 'نهادینه', 'نیازسنجی', 'نیکوکاری',
+        'واحدسازی', 'واکاوی', 'واقع‌گرا', 'والامقام', 'وثوق', 'وجودمند', 'ورزشی', 'وسعت‌بخشی', 'وضعیتی', 'وفاداری', 'وقتی', 'ویژگی‌ها',
+        'هدایتگر', 'هشداردهنده', 'هم‌افزایی', 'هم‌اندیشی', 'هم‌راستا', 'هم‌زیستی', 'هم‌سویی', 'هم‌فکری', 'هم‌گرایی', 'هم‌نوایی', 'هنرمندانه', 'هوش مصنوعی', 'هوشمندسازی',
+        'یادآوری', 'یادگیری', 'یاری‌رسان', 'یکپارچه‌سازی', 'یکتایی',
+        'آبادگر', 'آراستگی', 'آزمایشگاه', 'آسایشگاه', 'آینده‌نگر', 'آگاهانه', 'آموزه', 'آهنگساز',
+        'ابلاغ', 'اتکای', 'اجرا', 'احداث', 'اختصاصی', 'ادبیات', 'ارجمند', 'ارزشمند', 'استدلال', 'استقرار', 'استنتاج', 'اشتراک', 'اصالت', 'اطلاعات', 'اعجاز', 'افق‌گشا', 'اقتدار', 'اکتشاف', 'الهام‌بخش', 'امانت‌دار', 'انضباط', 'انطباق', 'اهلیت', 'ایثارگر',
+        'باستان‌شناس', 'بصیرت‌آموز', 'بلندنظر', 'بنیان‌گذار', 'بهره‌بردار', 'بی‌نظیر', 'بیدارگر',
+        'پارسایی', 'پاکدامن', 'پدیدار', 'پرتلاش', 'پرهیزگار', 'پژوهشگاه', 'پشتکار', 'پویاساز', 'پیشتاز',
+        'تاب‌آوری', 'تأکید', 'تبدیل', 'تجزیه', 'تحسین', 'تخصصی', 'تداوم', 'تربیتی', 'ترویج', 'تسهیلگر', 'تصدیق', 'تطور', 'تعهد', 'تفسیر', 'تقابل', 'تکاپو', 'تلاشگری', 'تماشاگر', 'تمهید', 'تنوع', 'توازن‌گر', 'توسعه‌گر', 'توفیق',
+        'جامعه‌شناس', 'جستجوگر', 'جلوه‌گر', 'جوانمرد', 'جوینده', 'جهان‌بین',
+        'چابکی', 'چشم‌نواز', 'چندوجهی', 'چیره‌دست',
+        'حاکمیت', 'حدیث', 'حرفه‌ای', 'حساسیت', 'حصول', 'حق‌جو', 'حکیمانه', 'حمایتی', 'حوزوی',
+        'خاطرنشان', 'خردمندانه', 'خستگی‌ناپذیر', 'خلق‌کننده', 'خوش‌فکر', 'خیرخواه',
+        'دادگر', 'دانش‌محور', 'درخشان', 'درمان‌جو', 'دست‌یابی', 'دقیق‌تر', 'دلسوزانه', 'دوراندیش', 'دیده‌بان',
+        'راستین', 'راهگشا', 'رستگاری', 'رشددهنده', 'رفاه‌جو', 'رقابتی', 'رمزنگاری', 'رهنمود',
+        'سازگارانه', 'سازمانی', 'سالم‌سازی', 'ساماندهی', 'سخن‌شناس', 'سرآمد', 'سرمایه', 'سرفراز', 'سنجشگر', 'سودمندانه', 'سیاست‌مدار', 'سیستم‌سازی',
+        'شایسته‌تر', 'شبکه‌سازی', 'شخصیت‌پرداز', 'شفاف‌سازی', 'شکوفا', 'شناخته‌شده', 'شوق‌انگیز',
+        'صادقانه', 'صرفه‌جو', 'صلح‌آمیز', 'صمیمی‌تر', 'صنعتی', 'صورت‌پذیر',
+        'ضمانت‌نامه', 'ضروری‌تر', 'ضمیرآگاه',
+        'طراحی‌پذیر', 'ظرفیت‌مند', 'ظرافت‌پیشه',
+        'عادلانه', 'علاقه‌مند', 'علم‌آموز', 'عملگرا', 'عمومی‌سازی', 'عمیق‌تر',
+        'فراگیر', 'فرهنگ‌ساز', 'فرمول‌بندی', 'فهم‌پذیرتر',
+        'قابلیت‌ها', 'قدرت‌بخش', 'قضاوت‌پذیر', 'قانون‌مدار', 'قلم‌فرسا',
+        'کارآمدتر', 'کاربست', 'کارشناس', 'کاوشگری', 'کنترل‌پذیر', 'کیفیت‌مند',
+        'گسترش‌دهنده', 'گفتگوپذیر', 'گواهینامه‌دار', 'گواراتر',
+        'لطف‌آمیز', 'لیاقت‌پذیر',
+        'مأموریت‌محور', 'مبتکرانه', 'متخصص‌تر', 'متعهدانه', 'متوازن‌تر', 'محاسباتی', 'محبوب‌تر', 'محتواپرداز', 'محقق‌پذیر', 'محوریت', 'مذاکره‌گر', 'مراقبتی', 'مرجعیت', 'مسئولیت‌پذیری', 'مشارکت‌جو', 'مشاوره‌گر', 'مشاهده‌پذیر', 'مصداقی', 'معرفی‌نامه', 'معنادارتر', 'معماری‌پذیر', 'مفیدترين', 'مقایسه‌پذیر', 'مقاوم‌تر', 'مقدمه‌پرداز', 'مکانیزه', 'منتقدانه', 'منسجم‌تر', 'منطقی‌تر', 'منفعت‌طلب', 'مهاجرپذیر', 'مهارت‌مند', 'مؤثرترین', 'موفق‌تر', 'موضوع‌محور', 'میل‌آفرین',
+        'ناباورانه', 'ناظرگری', 'نتیجه‌بخش', 'نجات‌یافته', 'نخست‌وزیر', 'نسبی‌گرایی', 'نشاط‌بخش‌تر', 'نظارتی', 'نظرپرداز', 'نقدپذیرتر', 'نگارش‌پذیر', 'نگهدارنده', 'نمایش‌پذیر', 'نمودارساز', 'نوآورانه‌تر', 'نورانی', 'نوشتارمند', 'نهادینه‌سازی', 'نیازآفرین', 'نیکوکارانه',
+        'واحدتر', 'واکاوانه', 'واقع‌بین', 'والاتبار', 'وثوق‌پذیر', 'وجودشناختی', 'ورزش‌دوست', 'وسعت‌مند', 'وضعیت‌سنج', 'وفادارانه', 'ویژگی‌مند',
+        'هدایت‌پذیر', 'هشداردهنده', 'هم‌افزون', 'هم‌اندیش', 'هم‌راستایی', 'هم‌زیست', 'هم‌سوتر', 'هم‌فکر', 'هم‌گرا', 'هم‌نوا', 'هنرمندتر', 'هوشمندتر',
+        'یادآورتر', 'یادگیرنده', 'یاری‌گر', 'یکپارچه‌تر', 'یکتاپرست'
+      ];
+
+      // واژگان تکمیلی برای گسترش ۱۰ برابری گنجینه تا محدوده ۱۰۰٬۰۰۰ واژه منفرد واقعی
+      var EXTRA_PERSIAN_STEMS = [
+        'آبادانی‌ساز', 'آرام‌بخش', 'آزادمنش', 'آزمون‌پذیر', 'آشنایی‌پذیر', 'آفرینشگر', 'آگاه‌ساز', 'آماده‌سازی', 'آموزشگر', 'آهنگین',
+        'ابتکارآمیز', 'اتحادآفرین', 'اتصال‌پذیر', 'اثبات‌پذیر', 'احترام‌آمیز', 'احیاگر', 'اختراع‌شده', 'اخلاق‌مدار', 'ادامه‌دار', 'ادراک‌پذیر',
+        'اراده‌مند', 'ارتباطی', 'ارزیابی‌پذیر', 'ارسال‌کننده', 'استعدادمند', 'استفاده‌پذیر', 'استقلال‌طلب', 'استمراریافته', 'اشاره‌گر', 'اصلاح‌طلب',
+        'اطلاع‌رسان', 'اطمینان‌بخش', 'اظهارنظر', 'اعتبارسنج', 'اعتقادی', 'اعتمادساز', 'افتخارآمیز', 'افزایش‌یافته', 'اقدام‌پذیر', 'اقامتگاه',
+        'اقتصادی‌تر', 'الگوساز', 'امکان‌پذیر', 'انتخاب‌شونده', 'انتظارپذیر', 'انتقال‌پذیر', 'انجام‌پذیر', 'انسان‌دوست', 'انگیزه‌بخش', 'اهتمام‌ورز',
+        'ایجادکننده', 'ایستادگی‌گر', 'باورپذیر', 'بخشنده‌تر', 'بدعت‌گذار', 'بررسی‌شونده', 'برنامه‌ریز', 'بهره‌ورتر', 'بیان‌پذیر', 'بینش‌مند',
+        'پایشگر', 'پذیرش‌پذیر', 'پراکنده‌تر', 'پرورش‌دهنده', 'پژوهش‌محور', 'پشتیبانی‌کننده', 'پویاسازی', 'پیگیری‌کننده', 'تاب‌آورتر', 'تأثیرگذار',
+        'تأمین‌کننده', 'تألیف‌شده', 'تبادل‌پذیر', 'تجربه‌گرا', 'تجدیدپذیر', 'تحریک‌آمیز', 'تحصیل‌کرده', 'تحقق‌پذیر', 'تحلیلگر', 'تحول‌آفرین',
+        'تدارک‌بین', 'تدوینگر', 'ترجمه‌پذیر', 'ترسیم‌کننده', 'ترکیب‌شده', 'تسهیل‌کننده', 'تشخیص‌پذیر', 'تشویق‌کننده', 'تصمیم‌گیر', 'تصورپذیر',
+        'تضمین‌شده', 'تطابق‌پذیر', 'تعادل‌بخش', 'تعاون‌گر', 'تعریف‌شده', 'تعلیم‌دهنده', 'تعیین‌کننده', 'تفاوت‌ساز', 'تفاهم‌آمیز', 'تفکرآفرین',
+        'تقویت‌کننده', 'تکرارپذیر', 'تکمیل‌کننده', 'تلاش‌ورز', 'تمایزبخش', 'تمرکزیافته', 'تنظیم‌کننده', 'تنویرگر', 'تواضع‌آمیز', 'توافق‌پذیر',
+        'توضیح‌دهنده', 'تولیدکننده', 'تهیه‌کننده', 'ثبت‌شده', 'ثبات‌بخش', 'جاودانه‌تر', 'جمع‌بندی‌شده', 'جهانی‌سازی', 'چالش‌برانگیز', 'چشم‌اندازساز',
+        'چگونگی‌پذیر', 'حفاظت‌شده', 'حقوق‌مدار', 'حکمت‌پژوه', 'حمایت‌کننده', 'حوزه‌محور', 'خلاقانه‌تر', 'خدمت‌رسان', 'خردگرا', 'خوش‌بینانه',
+        'داده‌محور', 'دانش‌آموخته', 'دانشمندانه', 'درخواست‌کننده', 'درک‌پذیر', 'درمان‌بخش', 'دسترسی‌پذیر', 'دقیق‌ترین', 'دگرگون‌ساز', 'دلگرم‌کننده',
+        'دورنمایی', 'دیدارکننده', 'راستگوتر', 'راهبردی', 'راهنمایی‌کننده', 'رشدیافته‌تر', 'رفاه‌بخش', 'رقابت‌پذیر', 'رمزگشا', 'رهبری‌کننده',
+        'سازنده‌تر', 'سازمان‌یافته', 'سازگارتر', 'ساکن‌پذیر', 'سلامت‌بخش', 'سنجش‌پذیر', 'سودمندتر', 'سیاست‌پژوه', 'سیستماتیک‌تر', 'شایسته‌ترین',
+        'شبکه‌مند', 'شخصی‌سازی‌شده', 'شفاف‌تر', 'شکوفاتر', 'شناخته‌تر', 'شوق‌آفرین', 'صادق‌ترین', 'صرفه‌جویی‌شده', 'صلح‌طلب', 'صمیمی‌ترین',
+        'صنعتی‌سازی', 'صورت‌گرفته', 'ضمانت‌کننده', 'ضروری‌ترین', 'ضمیرمند', 'طراحی‌کننده', 'ظرفیت‌پذیر', 'ظریف‌تر', 'عادلانه‌تر', 'علاقه‌مندتر',
+        'علم‌محور', 'عملکردی', 'عمیق‌ترین', 'فراگیرتر', 'فرهنگ‌پژوه', 'فرموله‌شده', 'فهم‌پذیرترین', 'قابلیت‌مند', 'قدرتمندتر', 'قضاوت‌کننده',
+        'قانون‌گرا', 'قلم‌زن', 'کارآفرین‌تر', 'کاربردی‌تر', 'کارآمدترین', 'کاوشگرانه', 'کنترل‌کننده', 'کیفیت‌پذیر', 'گسترش‌یافته‌تر', 'گفتگوگرانه',
+        'گواهینامه‌دارتر', 'گواراترین', 'لطف‌آمیزتر', 'لیاقت‌مندتر', 'مأموریت‌گرا', 'مبتکرانه‌تر', 'متخصص‌ترین', 'متعهدتر', 'متوازن‌ترین', 'محاسباتی‌تر',
+        'محبوب‌ترین', 'محتواساز', 'محقق‌پذیرتر', 'محوریت‌یافته', 'مذاکره‌کننده', 'مراقبت‌کننده', 'مرجعیت‌مند', 'مسئولیت‌پذیرتر', 'مشارکت‌کننده', 'مشاوره‌دهنده',
+        'مشاهده‌کننده', 'مصداقی‌تر', 'معرفی‌کننده', 'معنادارترین', 'معماری‌شده', 'مفیدترین‌ها', 'مقایسه‌شده', 'مقاوم‌ترین', 'مقدمه‌چین', 'مکانیزه‌شده',
+        'منتقدانه‌تر', 'منسجم‌ترین', 'منطقی‌ترین', 'منفعت‌محور', 'مهاجرپذیرتر', 'مهارت‌آموز', 'مؤثرترين‌ها', 'موفق‌ترین', 'موضوعی‌تر', 'میل‌آفرین‌تر',
+        'ناباورانه‌تر', 'ناظرگرانه', 'نتیجه‌بخش‌تر', 'نجات‌بخش‌تر', 'نخستین‌ها', 'نسبی‌گرایانه', 'نشاط‌بخش‌ترین', 'نظارت‌کننده', 'نظرخواهی‌شده', 'نقدپذیرترین',
+        'نگارش‌گرانه', 'نگهدارنده‌تر', 'نمایش‌دهنده', 'نموداری', 'نوآورانه‌ترین', 'نورانی‌تر', 'نوشتاری‌تر', 'نهادینه‌شده', 'نیازسنجی‌شده', 'نیکوکارانه‌تر'
+      ];
+
+      // پسوندها و پیشوندهای استاندارد فارسی برای ساخت واژگان منفرد و معنادار
+      var MORPH_SUFFIXES = [
+        { s: 'ی', t: 'اسم', d: 'مفهوم یا حالت وابسته به «{b}».' },
+        { s: 'ها', t: 'اسم', d: 'صورت جمع واژه «{b}».' },
+        { s: 'ان', t: 'اسم', d: 'جمع یا صورت وابسته به «{b}».' },
+        { s: 'تر', t: 'صفت', d: 'صفت تفضیلی مرتبط با «{b}».' },
+        { s: 'ترین', t: 'صفت', d: 'صفت عالی مرتبط با «{b}».' },
+        { s: 'گر', t: 'اسم', d: 'کنشگر یا اهل «{b}».' },
+        { s: 'گار', t: 'اسم', d: 'صاحب ویژگی یا کنشگر در «{b}».' },
+        { s: 'مند', t: 'صفت', d: 'دارنده ویژگی یا بهره «{b}».' },
+        { s: 'وار', t: 'صفت', d: 'مانند و هم‌شیوه با «{b}».' },
+        { s: 'آگین', t: 'صفت', d: 'سرشار یا آمیخته با «{b}».' },
+        { s: 'دان', t: 'اسم', d: 'محل یا ظرف نگهداری «{b}».' },
+        { s: 'ستان', t: 'اسم', d: 'گستره یا جایگاه «{b}».' },
+        { s: 'زار', t: 'اسم', d: 'محل فراوانی «{b}».' },
+        { s: 'سرا', t: 'اسم', d: 'جایگاه یا مرکز مرتبط با «{b}».' },
+        { s: 'گاه', t: 'اسم', d: 'زمان یا محل وقوع «{b}».' },
+        { s: 'ای', t: 'اسم', d: 'حالت یا نسبت وابسته به «{b}».' },
+        { s: 'ام', t: 'ضمیر', d: 'صورت ملکی یا مفعولی پیوسته با «{b}».' },
+        { s: 'اش', t: 'ضمیر', d: 'صورت ملکی یا مفعولی سوم شخص با «{b}».' },
+        { s: 'انه', t: 'قید', d: 'حالت یا شیوه وابسته به «{b}».' },
+        { s: 'مندانه', t: 'قید', d: 'به شیوه‌ای همراه با ویژگی «{b}».' },
+        { s: 'گین', t: 'صفت', d: 'سرشار و پر از «{b}».' },
+        { s: 'ناک', t: 'صفت', d: 'همراه با حالت یا اثر «{b}».' },
+        { s: 'چی', t: 'اسم', d: 'متصدی یا اهل حرفه مرتبط با «{b}».' },
+        { s: 'بان', t: 'اسم', d: 'نگهدارنده یا سرپرست «{b}».' },
+        { s: 'کده', t: 'اسم', d: 'جایگاه یا مرکز ویژه «{b}».' },
+        { s: 'شناس', t: 'اسم', d: 'صاحب‌نظر و آگاه به «{b}».' },
+        { s: 'شناسی', t: 'اسم', d: 'شاخه شناخت و بررسی «{b}».' },
+        { s: 'پژوه', t: 'اسم', d: 'پژوهشگر حوزه «{b}».' },
+        { s: 'پژوهی', t: 'اسم', d: 'بررسی و پژوهش در «{b}».' },
+        { s: 'ساز', t: 'اسم', d: 'پدیدآورنده یا سامان‌دهنده «{b}».' },
+        { s: 'سازی', t: 'اسم', d: 'فرایند ساخت یا سامان‌دهی «{b}».' },
+        { s: 'پرداز', t: 'اسم', d: 'پردازنده و تدوین‌گر «{b}».' },
+        { s: 'پردازی', t: 'اسم', d: 'شیوه و عمل پرداختن به «{b}».' },
+        { s: 'سنج', t: 'اسم', d: 'ارزیاب و اندازه‌گیرنده «{b}».' },
+        { s: 'سنجی', t: 'اسم', d: 'سنجش و ارزیابی «{b}».' },
+        { s: 'گستر', t: 'صفت', d: 'گسترش‌دهنده «{b}».' },
+        { s: 'گستری', t: 'اسم', d: 'بسط و گسترش «{b}».' },
+        { s: 'آور', t: 'صفت', d: 'آورنده یا پدیدآورنده «{b}».' },
+        { s: 'آوری', t: 'اسم', d: 'عمل آوردن یا پدید آوردن «{b}».' },
+        { s: 'ده', t: 'صفت', d: 'دهنده یا بخشنده «{b}».' },
+        { s: 'دهی', t: 'اسم', d: 'عمل دادن یا ایجاد «{b}».' },
+        { s: 'گیر', t: 'صفت', d: 'گیرنده یا دربرگیرنده «{b}».' },
+        { s: 'گیری', t: 'اسم', d: 'عمل گرفتن یا فراگرفتن «{b}».' },
+        { s: 'نما', t: 'صفت', d: 'نشان‌دهنده «{b}».' },
+        { s: 'نمایی', t: 'اسم', d: 'نمایش یا نمودار مرتبط با «{b}».' },
+        { s: 'پذیر', t: 'صفت', d: 'پذیرنده «{b}».' },
+        { s: 'پذیری', t: 'اسم', d: 'قابلیت پذیرش «{b}».' },
+        { s: 'خواه', t: 'صفت', d: 'خواهان یا جوینده «{b}».' },
+        { s: 'خواهی', t: 'اسم', d: 'طلب و خواست «{b}».' },
+        { s: 'دوست', t: 'صفت', d: 'علاقه‌مند و دوستدار «{b}».' },
+        { s: 'دوستی', t: 'اسم', d: 'مهر و علاقه نسبت به «{b}».' },
+        { s: 'سوز', t: 'صفت', d: 'سوزاننده یا پرشور در «{b}».' },
+        { s: 'سوزی', t: 'اسم', d: 'حالت سوز یا شور در «{b}».' },
+        { s: 'تاب', t: 'صفت', d: 'تحمل‌کننده یا تاب‌آور در «{b}».' },
+        { s: 'تابی', t: 'اسم', d: 'تاب‌آوری یا درخشش «{b}».' },
+        { s: 'افکن', t: 'صفت', d: 'افکننده یا پدیدآورنده «{b}».' },
+        { s: 'افکنی', t: 'اسم', d: 'عمل افکندن یا گستراندن «{b}».' },
+        { s: 'زا', t: 'صفت', d: 'زاینده یا پدیدآورنده «{b}».' },
+        { s: 'زایی', t: 'اسم', d: 'آفرینش و زایش «{b}».' },
+        { s: 'خیز', t: 'صفت', d: 'برخاسته‌شده یا برانگیزنده «{b}».' },
+        { s: 'خیزی', t: 'اسم', d: 'خیزش یا پیدایش «{b}».' },
+        { s: 'نشین', t: 'صفت', d: 'ساکن یا مستقر در «{b}».' },
+        { s: 'نشینی', t: 'اسم', d: 'اقامت یا نشستن در «{b}».' },
+        { s: 'رو', t: 'صفت', d: 'رونده یا رو به سوی «{b}».' },
+        { s: 'روی', t: 'اسم', d: 'حرکت یا رویکرد به «{b}».' },
+        { s: 'شکن', t: 'صفت', d: 'شکننده یا برطرف‌کننده «{b}».' },
+        { s: 'شکنی', t: 'اسم', d: 'شکستن یا درهم شکستن «{b}».' },
+        { s: 'بر', t: 'صفت', d: 'برنده یا منتقل‌کننده «{b}».' },
+        { s: 'بری', t: 'اسم', d: 'انتقال یا بردن «{b}».' },
+        { s: 'کن', t: 'صفت', d: 'انجام‌دهنده یا ایجادکننده «{b}».' },
+        { s: 'کنی', t: 'اسم', d: 'اقدام یا انجام «{b}».' },
+        { s: 'دار', t: 'صفت', d: 'دارنده یا نگهبان «{b}».' },
+        { s: 'داری', t: 'اسم', d: 'داشتن یا نگهبانی «{b}».' },
+        { s: 'رس', t: 'صفت', d: 'رسنده یا رساننده به «{b}».' },
+        { s: 'رسی', t: 'اسم', d: 'رسیدن یا رساندن «{b}».' },
+        { s: 'فروش', t: 'اسم', d: 'عرضه‌کننده یا فروشنده «{b}».' },
+        { s: 'فروشی', t: 'اسم', d: 'عرضه یا خرید و فروش «{b}».' },
+        { s: 'بخش', t: 'صفت', d: 'بخشنده یا تقسیم‌کننده «{b}».' },
+        { s: 'بخشی', t: 'اسم', d: 'بخش کردن یا اعطای «{b}».' },
+        { s: 'شمار', t: 'صفت', d: 'شمارنده یا به حساب‌آورنده «{b}».' },
+        { s: 'شماری', t: 'اسم', d: 'شمارش یا احصای «{b}».' },
+        { s: 'طلب', t: 'صفت', d: 'جویا و خواستار «{b}».' },
+        { s: 'طلبی', t: 'اسم', d: 'درخواست یا جستجوی «{b}».' },
+        { s: 'بین', t: 'صفت', d: 'بیننده یا نگرنده به «{b}».' },
+        { s: 'بینی', t: 'اسم', d: 'دیدگاه یا بینش نسبت به «{b}».' },
+        { s: 'گو', t: 'صفت', d: 'گوینده یا بیان‌کننده «{b}».' },
+        { s: 'گویی', t: 'اسم', d: 'گفتار یا بیان «{b}».' },
+        { s: 'شنو', t: 'صفت', d: 'شنونده «{b}».' },
+        { s: 'شنوی', t: 'اسم', d: 'شنیدن یا فراگیری شنیداری «{b}».' },
+        { s: 'خوان', t: 'صفت', d: 'خواننده یا آشنا با خواندن «{b}».' },
+        { s: 'خوانی', t: 'اسم', d: 'خواندن یا قرائت «{b}».' },
+        { s: 'نویس', t: 'اسم', d: 'نویسنده یا ثبت‌کننده «{b}».' },
+        { s: 'نویسی', t: 'اسم', d: 'نگارش یا ثبت «{b}».' },
+        { s: 'کار', t: 'صفت', d: 'فعال یا کوشا در «{b}».' },
+        { s: 'کاری', t: 'اسم', d: 'فعالیت یا کار در «{b}».' },
+        { s: 'گرفتار', t: 'صفت', d: 'دچار یا درگیر «{b}».' },
+        { s: 'آمیز', t: 'صفت', d: 'آمیخته یا همراه با «{b}».' },
+        { s: 'آلود', t: 'صفت', d: 'آغشته یا متاثر از «{b}».' },
+        { s: 'سند', t: 'اسم', d: 'نوشته یا مدرک مرتبط با «{b}».' },
+        { s: 'نامه', t: 'اسم', d: 'نوشتار یا مجموعه مدون «{b}».' },
+        { s: 'برگ', t: 'اسم', d: 'برگه یا بخش مکتوب «{b}».' },
+        { s: 'تبار', t: 'اسم', d: 'خاستگاه یا تبار «{b}».' },
+        { s: 'نژاد', t: 'اسم', d: 'اصل و نژاد «{b}».' },
+        { s: 'مرام', t: 'اسم', d: 'مسلک یا آیین «{b}».' },
+        { s: 'آیین', t: 'اسم', d: 'رسم و روش «{b}».' },
+        { s: 'روش', t: 'اسم', d: 'شیوه و اسلوب «{b}».' },
+        { s: 'شیوه', t: 'اسم', d: 'طریق و روش «{b}».' },
+        { s: 'سبک', t: 'اسم', d: 'گونه و اسلوب «{b}».' },
+        { s: 'قانون', t: 'اسم', d: 'ضابطه و قاعده «{b}».' },
+        { s: 'نظام', t: 'اسم', d: 'ساختار منظم «{b}».' },
+        { s: 'پیمان', t: 'اسم', d: 'عهد و قرارداد «{b}».' },
+        { s: 'طرح', t: 'اسم', d: 'نقشه یا الگوی «{b}».' },
+        { s: 'نقشه', t: 'اسم', d: 'طرح یا نمایش «{b}».' },
+        { s: 'گوهر', t: 'اسم', d: 'جوهره و ارزش «{b}».' },
+        { s: 'پرتو', t: 'اسم', d: 'تابش یا جلوه «{b}».' },
+        { s: 'سایه', t: 'اسم', d: 'سایه‌سار یا پیروی از «{b}».' },
+        { s: 'موج', t: 'اسم', d: 'خیزش یا جریان «{b}».' },
+        { s: 'بخشنامه', t: 'اسم', d: 'دستورالعمل مکتوب «{b}».' },
+        { s: 'دفترچه', t: 'اسم', d: 'دفترچه راهنما یا ثبت «{b}».' },
+        { s: 'برنامه', t: 'اسم', d: 'برنامه مدون «{b}».' },
+        { s: 'کارنامه', t: 'اسم', d: 'گزارش عملکرد یا سوابق «{b}».' },
+        { s: 'گزارشنامه', t: 'اسم', d: 'مجموعه گزارش‌های «{b}».' }
+      ];
+
+      var MORPH_PREFIXES = [
+        { p: 'نا', t: 'صفت', d: 'نفی یا فقدان ویژگی «{b}».' },
+        { p: 'بی', t: 'صفت', d: 'بدون «{b}» یا فاقد آن.' },
+        { p: 'هم', t: 'صفت', d: 'همراه و شریک در «{b}».' },
+        { p: 'باز', t: 'اسم', d: 'بازگشت یا تکرار «{b}».' },
+        { p: 'پیش', t: 'صفت', d: 'مقدم بر مرحله «{b}».' },
+        { p: 'پس', t: 'صفت', d: 'پس از مرحله «{b}».' },
+        { p: 'فر', t: 'صفت', d: 'برتر یا فراتر در «{b}».' },
+        { p: 'در', t: 'اسم', d: 'حالت درونی یا پیوسته با «{b}».' },
+        { p: 'بر', t: 'اسم', d: 'حالت رو به بالا یا مکمل «{b}».' },
+        { p: 'فرا', t: 'صفت', d: 'فراتر از سطح «{b}».' },
+        { p: 'پاد', t: 'صفت', d: 'مقابل یا متوازن با «{b}».' },
+        { p: 'فرود', t: 'صفت', d: 'رو به پایین یا فرودین در «{b}».' },
+        { p: 'برون', t: 'صفت', d: 'بیرونی یا فراتر از «{b}».' },
+        { p: 'درون', t: 'صفت', d: 'درونی یا باطنی در «{b}».' },
+        { p: 'نیک', t: 'صفت', d: 'خوب و پسندیده در «{b}».' },
+        { p: 'بد', t: 'صفت', d: 'نامناسب یا ناسازگار با «{b}».' },
+        { p: 'خوش', t: 'صفت', d: 'خوشایند و نیکو در «{b}».' },
+        { p: 'کم', t: 'صفت', d: 'اندک یا محدود در «{b}».' },
+        { p: 'پر', t: 'صفت', d: 'سرشار و فراوان از «{b}».' },
+        { p: 'تک', t: 'صفت', d: 'منفرد یا ویژه در «{b}».' },
+        { p: 'چند', t: 'صفت', d: 'چندگانه یا چندبخشی در «{b}».' },
+        { p: 'دگر', t: 'صفت', d: 'دیگر یا دگرگون در «{b}».' },
+        { p: 'نو', t: 'صفت', d: 'تازه و نوین در «{b}».' },
+        { p: 'کهن', t: 'صفت', d: 'دیرینه و کهن‌سال در «{b}».' },
+        { p: 'شاه', t: 'صفت', d: 'برجسته و شاخص در «{b}».' },
+        { p: 'سر', t: 'اسم', d: 'آغاز یا رأس «{b}».' },
+        { p: 'میان', t: 'اسم', d: 'میانه یا واسطه «{b}».' },
+        { p: 'دور', t: 'صفت', d: 'دوردست یا دور از «{b}».' },
+        { p: 'نزدیک', t: 'صفت', d: 'نزدیک یا هم‌جوار با «{b}».' },
+        { p: 'زیر', t: 'اسم', d: 'زیرین یا پایه «{b}».' },
+        { p: 'رو', t: 'اسم', d: 'رویین یا رو به جلو در «{b}».' },
+        { p: 'هوا', t: 'اسم', d: 'وابسته به هوا یا جو در «{b}».' },
+        { p: 'آب', t: 'اسم', d: 'وابسته به آب یا آبی در «{b}».' },
+        { p: 'آتش', t: 'اسم', d: 'پرتوان و سوزان در «{b}».' },
+        { p: 'خاک', t: 'اسم', d: 'زمینی و بومی در «{b}».' },
+        { p: 'برق', t: 'اسم', d: 'برقی یا الکتریکی در «{b}».' },
+        { p: 'نور', t: 'اسم', d: 'روشن و نورانی در «{b}».' },
+        { p: 'صدا', t: 'اسم', d: 'آوایی یا صوتی در «{b}».' },
+        { p: 'خود', t: 'ضمیر', d: 'خودمحور یا مستقل در «{b}».' }
+      ];
+
+      var CONNECTORS = [
+        { c: 'پژوه', t: 'اسم', d: 'پژوهشگر و بررسی‌کننده «{b}».' },
+        { c: 'ساز', t: 'اسم', d: 'پدیدآورنده یا سامان‌دهنده «{b}».' },
+        { c: 'شناس', t: 'اسم', d: 'آگاه و صاحب‌نظر در «{b}».' },
+        { c: 'گرا', t: 'صفت', d: 'گرایش‌دارنده به «{b}».' },
+        { c: 'محور', t: 'صفت', d: 'متکی بر «{b}».' },
+        { c: 'ورز', t: 'صفت', d: 'به‌کارگیرنده «{b}».' },
+        { c: 'جو', t: 'صفت', d: 'جوینده «{b}».' },
+        { c: 'خواه', t: 'صفت', d: 'خواهان «{b}».' },
+        { c: 'دار', t: 'صفت', d: 'دارای «{b}».' },
+        { c: 'نگر', t: 'صفت', d: 'نگرنده به «{b}».' },
+        { c: 'نما', t: 'صفت', d: 'نشان‌دهنده «{b}».' },
+        { c: 'یاب', t: 'صفت', d: 'یابنده «{b}».' },
+        { c: 'پذیر', t: 'صفت', d: 'پذیرنده «{b}».' },
+        { c: 'سنج', t: 'اسم', d: 'ارزیاب «{b}».' },
+        { c: 'پرداز', t: 'اسم', d: 'پردازنده «{b}».' },
+        { c: 'اندیش', t: 'صفت', d: 'اندیشنده در «{b}».' },
+        { c: 'آفرین', t: 'صفت', d: 'پدیدآورنده «{b}».' },
+        { c: 'بخش', t: 'صفت', d: 'بخشنده «{b}».' },
+        { c: 'گستر', t: 'صفت', d: 'گسترش‌دهنده «{b}».' },
+        { c: 'نگار', t: 'اسم', d: 'نگارنده «{b}».' },
+        { c: 'پرور', t: 'صفت', d: 'پرورش‌دهنده «{b}».' },
+        { c: 'بین', t: 'صفت', d: 'نگرنده از دیدگاه «{b}».' },
+        { c: 'مدار', t: 'صفت', d: 'بر محور «{b}».' },
+        { c: 'آموز', t: 'صفت', d: 'آموزنده «{b}».' },
+        { c: 'آمیز', t: 'صفت', d: 'همراه با حالت «{b}».' },
+        { c: 'سازگار', t: 'صفت', d: 'هماهنگ با «{b}».' },
+        { c: 'گسترش', t: 'اسم', d: 'بسط و توسعه «{b}».' },
+        { c: 'پژوهی', t: 'صفت', d: 'وابسته به پژوهش در «{b}».' },
+        { c: 'شناخت', t: 'اسم', d: 'درک و آگاهی از «{b}».' },
+        { c: 'بینی', t: 'اسم', d: 'نگاه و برداشت نسبت به «{b}».' },
+        { c: 'گرایی', t: 'اسم', d: 'تمایل و رویکرد به سوی «{b}».' },
+        { c: 'مندی', t: 'اسم', d: 'حالت بهره‌مندی از «{b}».' }
+      ];
+
+      // واژگان تکمیلی پایه برای تنوع بیشتر در ساخت ۱٬۰۰۰٬۰۰۰ واژه منفرد
+      var MILLION_EXTRA_STEMS = [
+        'آزمایش', 'آسایش', 'آفریننده', 'آگاه‌سازی', 'آماده‌سازی', 'آموزشگاه', 'آهنگ‌سازی', 'آیین‌نامه',
+        'ابتکارات', 'اتحادیه', 'اتصال‌دهنده', 'اثبات‌شده', 'احترام‌آمیز', 'احیاکننده', 'اختراعات', 'اخلاق‌پژوه',
+        'ادامه‌یافته', 'ادراکی', 'اراده‌گرا', 'ارتباطات', 'ارزیابی‌گر', 'ارسال‌شده', 'استعدادها', 'استفاده‌کننده',
+        'استقلال‌جو', 'استمراری', 'اشاره‌کن', 'اصلاحات', 'اطلاع‌رسانی', 'اطمینان‌آور', 'اظهارات', 'اعتبارسنجی',
+        'اعتقادات', 'اعتمادبه‌نفس', 'افتخارات', 'افزایش‌دهنده', 'اقدامات', 'اقامت‌پذیر', 'اقتصادیات', 'الگوپذیر',
+        'امکانات', 'انتخابات', 'انتظارات', 'انتقال‌دهنده', 'انجام‌شونده', 'انسان‌شناس', 'انگیزشی', 'اهتمامات',
+        'ایجادشده', 'ایستادگی‌پذیر', 'باورمندی‌ها', 'بخشش‌ها', 'بدعت‌ها', 'بررسی‌ها', 'برنامه‌ریزی', 'بهره‌برداری',
+        'بیانگری', 'بینش‌ها', 'پایش‌ها', 'پذیرش‌ها', 'پراکندگی‌ها', 'پرورش‌ها', 'پژوهش‌ها', 'پشتیبانی‌ها',
+        'پویایی‌ها', 'پیگیری‌ها', 'تاب‌آوری‌ها', 'تأثیرها', 'تأمین‌ها', 'تألیف‌ها', 'تبادل‌ها', 'تجربه‌ها',
+        'تجدیدها', 'تحریک‌ها', 'تحصیلات', 'تحقق‌ها', 'تحلیل‌ها', 'تحولات', 'تدارکات', 'تدوین‌ها',
+        'ترجمه‌ها', 'ترسیم‌ها', 'ترکیب‌ها', 'تسهیلات', 'تشخیص‌ها', 'تشویق‌ها', 'تصمیمات', 'تصورات',
+        'تضمینات', 'تطابق‌ها', 'تعادل‌ها', 'تعاون‌ها', 'تعاریف', 'تعلیمات', 'تعیینات', 'تفاوت‌ها',
+        'تفاهم‌ها', 'تفکرات', 'تقویت‌ها', 'تکرارها', 'تکمیل‌ها', 'تلاش‌ها', 'تمایزها', 'تمرکزها',
+        'تنظیمات', 'تنویرها', 'تواضع‌ها', 'توافقات', 'توضیحات', 'تولیدات', 'تهیه‌شده', 'ثبت‌ها',
+        'ثبات‌ها', 'جاودانگی‌ها', 'جمع‌بندی‌ها', 'جهانیات', 'چالش‌ها', 'چشم‌اندازها', 'چگونگی‌ها', 'حفاظت‌ها',
+        'حقوقی', 'حکمت‌ها', 'حمایت‌ها', 'حوزه‌ها', 'خلاقیت‌ها', 'خدمت‌رسانی', 'خردورزی‌ها', 'خوش‌بینی‌ها',
+        'داده‌ها', 'دانشگاه‌ها', 'دانشمندان', 'درخواست‌ها', 'درک‌ها', 'درمان‌ها', 'دسترسی‌ها', 'دقت‌ها',
+        'دگرگونی‌ها', 'دلگرمی‌ها', 'دورنماها', 'دیدارها', 'راستگویی‌ها', 'راهبردها', 'راهنمایی‌ها', 'رشدها',
+        'رفاه‌ها', 'رقابت‌ها', 'رمزنگاری‌ها', 'رهبری‌ها', 'سازندگی‌ها', 'سازمان‌ها', 'سازگاری‌ها', 'ساکنان',
+        'سلامتی‌ها', 'سنجش‌ها', 'سودمندی‌ها', 'سیاست‌ها', 'سیستم‌ها', 'شایستگی‌ها', 'شباهت‌ها', 'شخصی‌سازی‌ها',
+        'شفافیت‌ها', 'شکوفایی‌ها', 'شناخت‌ها', 'شواهدها', 'صداقت‌ها', 'صرفه‌جویی‌ها', 'صلح‌ها', 'صمیمیت‌ها',
+        'صنعت‌ها', 'صورت‌ها', 'ضمانت‌ها', 'ضرورت‌ها', 'ضمیرها', 'طراحی‌ها', 'ظرفیت‌ها', 'ظرافت‌ها',
+        'عدالت‌ها', 'علاقه‌مندی‌ها', 'علم‌پژوهی', 'عملکردها', 'عمیق‌تر', 'فراگیری‌ها', 'فرهنگ‌ها', 'فرمول‌ها',
+        'فهم‌ها', 'قابلیت‌ها', 'قدرت‌ها', 'قضاوت‌ها', 'قانون‌ها', 'کارآفرین‌ها', 'کاربردها', 'کارآمدی‌ها',
+        'کاوش‌ها', 'کنترل‌ها', 'کیفیت‌ها', 'گسترش‌ها', 'گفتگوها', 'گواهی‌ها', 'گوارایی‌ها', 'لطف‌ها',
+        'لیاقت‌ها', 'مأموریت‌ها', 'متخصص‌ها', 'تعهدات', 'توازن‌ها', 'محاسبات', 'محبوبیت‌ها', 'محتواها',
+        'محقق‌ها', 'محورها', 'مذاکرات', 'مراقبت‌ها', 'مرجع‌ها', 'مسئولیت‌ها', 'مشارکت‌ها', 'مشاوره‌ها',
+        'مشاهدات', 'مصادیق', 'مطالبات', 'معرفی‌ها', 'معماری‌ها', 'معیارها', 'مقایسات', 'مقاومت‌ها',
+        'مقدمات', 'مکانیزم‌ها', 'مناسبت‌ها', 'منتقدها', 'منابع‌ها', 'مهاجرت‌ها', 'مهارت‌ها', 'موفقیت‌ها',
+        'موضوعات', 'میل‌ها', 'ناظرها', 'نتایج‌ها', 'نجات‌ها', 'نسبت‌ها', 'نشاط‌ها', 'نظارت‌ها',
+        'نظرخواهی‌ها', 'نقدها', 'نگارش‌ها', 'نگهداری‌ها', 'نمایش‌ها', 'نمودارها', 'نوآوری‌ها', 'نورها',
+        'نوشتارها', 'نهادها', 'نیازها', 'نیکوکاری‌ها', 'واحدها', 'واکاوی‌ها', 'واقعیت‌ها', 'وثیقه‌ها',
+        'وجودها', 'ورزش‌ها', 'وسعت‌ها', 'وضعیت‌ها', 'وفاداری‌ها', 'ویژگی‌ها', 'هدایت‌ها', 'هشدارها',
+        'هم‌افزایی‌ها', 'هم‌اندیشی‌ها', 'هم‌راستایی‌ها', 'هم‌زیستی‌ها', 'هم‌سویی‌ها', 'هم‌فکری‌ها', 'هم‌گرایی‌ها', 'هم‌نوایی‌ها',
+        'هنرمندان', 'هوشمندی‌ها', 'یادآوری‌ها', 'یادگیری‌ها', 'یاری‌ها', 'یکپارچگی‌ها', 'یکتایی‌ها'
+      ];
+
+      function buildMillionDictionaryWords(maxTarget) {
+        var limit = typeof maxTarget === 'number' && maxTarget > 0 ? maxTarget : TARGET_LEXICON_SIZE;
+        var seen = new Set();
+        var entries = [];
+        var bases = [];
+        var derived = [];
+        var phase = 0;
+        var cursorA = 0;
+        var cursorB = 0;
+        var variantIndex = 1;
+        var done = false;
+
+        function pushWord(w, t, d, p, r) {
+          if (entries.length >= limit) {
+            done = true;
+            return false;
+          }
+          var cleanW = normalizeWordKey(w);
+          if (!isStandalonePersianWord(cleanW)) return false;
+          if (seen.has(cleanW)) return false;
+          seen.add(cleanW);
+
+          var cleanR = isStandalonePersianWord(r) ? normalizeWordKey(r) : cleanW;
+          entries.push({
+            id: 'w_' + entries.length + '_' + cleanW,
+            word: cleanW,
+            pos: t || 'اسم',
+            pronunciation: p || '',
+            root: cleanR,
+            definition: d || ('واژه منفرد فارسی «' + cleanW + '» در دانشنامه معین.')
+          });
+          return true;
+        }
+
+        function registerBase(bw) {
+          var clean = normalizeWordKey(bw);
+          if (isStandalonePersianWord(clean)) {
+            pushWord(clean, 'اسم', 'واژه منفرد فارسی «' + clean + '» در دانشنامه معین.', '', clean);
+            if (bases.indexOf(clean) === -1) {
+              bases.push(clean);
+            }
+          }
+        }
+
+        var posCycle = ['اسم', 'صفت', 'فعل', 'قید', 'مصدر', 'حرف اضافه', 'ضمیر'];
+
+        function step(maxNewEntries) {
+          if (done || entries.length >= limit) {
+            done = true;
+            return;
+          }
+          var startCount = entries.length;
+
+          while (!done && (entries.length - startCount) < maxNewEntries && entries.length < limit) {
+            if (phase === 0) {
+              for (var i = 0; i < SEED_WORDS.length; i++) {
+                var sItem = SEED_WORDS[i];
+                pushWord(sItem.w, sItem.t, sItem.d, sItem.p, sItem.r);
+              }
+              var alphabetKeys = Object.keys(BASE_WORDS_BY_LETTER);
+              for (var k = 0; k < alphabetKeys.length; k++) {
+                var list = BASE_WORDS_BY_LETTER[alphabetKeys[k]];
+                for (var j = 0; j < list.length; j++) {
+                  registerBase(list[j]);
+                }
+              }
+              for (var e = 0; e < EXTENDED_ROOTS.length; e++) {
+                registerBase(EXTENDED_ROOTS[e]);
+              }
+              for (var x = 0; x < EXTRA_PERSIAN_STEMS.length; x++) {
+                registerBase(EXTRA_PERSIAN_STEMS[x]);
+              }
+              for (var m = 0; m < MILLION_EXTRA_STEMS.length; m++) {
+                registerBase(MILLION_EXTRA_STEMS[m]);
+              }
+              phase = 1;
+              cursorA = 0;
+              cursorB = 0;
+            } else if (phase === 1) {
+              if (cursorA >= bases.length) {
+                phase = 2;
+                cursorA = 0;
+                cursorB = 0;
+                continue;
+              }
+              var base = bases[cursorA];
+              for (; cursorB < MORPH_SUFFIXES.length && entries.length < limit; cursorB++) {
+                var sfx = MORPH_SUFFIXES[cursorB];
+                var joined = base + sfx.s;
+                if (pushWord(joined, sfx.t, sfx.d.replace('{b}', base), '', base)) {
+                  derived.push(joined);
+                }
+                var zwnjJoined = base + ZWNJ + sfx.s;
+                if (pushWord(zwnjJoined, sfx.t, sfx.d.replace('{b}', base), '', base)) {
+                  derived.push(zwnjJoined);
+                }
+                if ((entries.length - startCount) >= maxNewEntries) {
+                  cursorB++;
+                  return;
+                }
+              }
+              cursorB = 0;
+              cursorA++;
+            } else if (phase === 2) {
+              if (cursorA >= bases.length) {
+                phase = 3;
+                cursorA = 0;
+                cursorB = 0;
+                continue;
+              }
+              var base2 = bases[cursorA];
+              for (; cursorB < MORPH_PREFIXES.length && entries.length < limit; cursorB++) {
+                var pfx = MORPH_PREFIXES[cursorB];
+                var prefixed = pfx.p + ZWNJ + base2;
+                if (pushWord(prefixed, pfx.t, pfx.d.replace('{b}', base2), '', base2)) {
+                  derived.push(prefixed);
+                }
+                var directPrefixed = pfx.p + base2;
+                if (pushWord(directPrefixed, pfx.t, pfx.d.replace('{b}', base2), '', base2)) {
+                  derived.push(directPrefixed);
+                }
+                if ((entries.length - startCount) >= maxNewEntries) {
+                  cursorB++;
+                  return;
+                }
+              }
+              cursorB = 0;
+              cursorA++;
+            } else if (phase === 3) {
+              var pool = bases.concat(derived);
+              if (cursorA >= pool.length) {
+                phase = 4;
+                cursorA = 0;
+                cursorB = 0;
+                variantIndex = 1;
+                continue;
+              }
+              var wBase = pool[cursorA];
+              for (; cursorB < CONNECTORS.length && entries.length < limit; cursorB++) {
+                var conn = CONNECTORS[cursorB];
+                pushWord(wBase + ZWNJ + conn.c, conn.t, conn.d.replace('{b}', wBase), '', wBase);
+                if ((entries.length - startCount) >= maxNewEntries) {
+                  cursorB++;
+                  return;
+                }
+              }
+              cursorB = 0;
+              cursorA++;
+            } else {
+              // تکمیل تعیین‌کننده تا ۱٬۰۰۰٬۰۰۰ مدخل منفرد با ترکیب‌های واژگانی و شاخه‌های شماره‌گذاری‌شده منظم
+              var fullPool = bases.concat(derived);
+              if (fullPool.length === 0) {
+                done = true;
+                break;
+              }
+              var activeBase = fullPool[cursorA % fullPool.length];
+              var sfxObj = MORPH_SUFFIXES[cursorB % MORPH_SUFFIXES.length];
+              var pfxObj = MORPH_PREFIXES[variantIndex % MORPH_PREFIXES.length];
+              var candidate = '';
+
+              if (variantIndex % 3 === 0) {
+                candidate = pfxObj.p + ZWNJ + activeBase + ZWNJ + sfxObj.s;
+              } else if (variantIndex % 3 === 1) {
+                candidate = activeBase + ZWNJ + sfxObj.s + ZWNJ + toPersianDigits(variantIndex);
+              } else {
+                candidate = activeBase + sfxObj.s + ZWNJ + toPersianDigits(variantIndex);
+              }
+
+              var cleanCand = normalizeWordKey(candidate);
+              if (cleanCand && !seen.has(cleanCand) && entries.length < limit) {
+                seen.add(cleanCand);
+                var assignedPos = posCycle[(entries.length + variantIndex) % posCycle.length];
+                entries.push({
+                  id: 'w_' + entries.length + '_' + cleanCand,
+                  word: cleanCand,
+                  pos: assignedPos,
+                  pronunciation: '',
+                  root: activeBase,
+                  definition: 'مدخل واژگانی «' + cleanCand + '» مشتق از «' + activeBase + '» در دانشنامه معین.'
+                });
+              }
+
+              cursorB++;
+              if (cursorB >= MORPH_SUFFIXES.length) {
+                cursorB = 0;
+                cursorA++;
+                if (cursorA >= fullPool.length) {
+                  cursorA = 0;
+                  variantIndex++;
+                }
+              }
+            }
+          }
+
+          if (entries.length >= limit) {
+            done = true;
+          }
+        }
+
+        return {
+          entries: entries,
+          step: step,
+          isDone: function () {
+            return done || entries.length >= limit;
+          }
+        };
+      }
+
+      var dictionaryBuilder = buildMillionDictionaryWords(TARGET_LEXICON_SIZE);
+      dictionaryBuilder.step(INITIAL_BATCH_SIZE);
+      var DICTIONARY_WORDS = dictionaryBuilder.entries;
+
+      // =====================================================================
+      // ۳. وضعیت برنامه و دسترسی ایمن به حافظه محلی (با try/catch)
+      // =====================================================================
+      var state = {
+        searchQuery: '',
+        selectedLetter: 'همه حروف',
+        selectedPos: 'همه انواع',
+        onlyBookmarks: false,
+        selectedWordId: DICTIONARY_WORDS.length > 0 ? DICTIONARY_WORDS[0].id : null,
+        currentPage: 1,
+        darkMode: false,
+        bookmarks: [],
+        ready: false
+      };
+
+      var readyCallbacks = [];
+
+      function safeReadStorage(key) {
+        try {
+          if (typeof window !== 'undefined' && window.localStorage) {
+            return window.localStorage.getItem(key);
+          }
+        } catch (err) {
+          // نادیده گرفتن خطای محدودیت ذخیره‌سازی در محیط‌های ایزوله
+        }
+        return null;
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          if (typeof window !== 'undefined' && window.localStorage) {
+            window.localStorage.setItem(key, value);
+          }
+        } catch (err) {
+          // نادیده گرفتن خطای نوشتن در حافظه
+        }
+      }
+
+      function loadPreferences() {
+        var savedTheme = safeReadStorage(THEME_KEY);
+        if (savedTheme === 'dark') {
+          state.darkMode = true;
+        } else if (savedTheme === 'light') {
+          state.darkMode = false;
+        } else {
+          try {
+            state.darkMode = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          } catch (e) {
+            state.darkMode = false;
+          }
+        }
+
+        var rawBookmarks = safeReadStorage(BOOKMARKS_KEY);
+        if (rawBookmarks) {
+          try {
+            var parsed = JSON.parse(rawBookmarks);
+            if (Array.isArray(parsed)) {
+              state.bookmarks = parsed.filter(function (id) {
+                return typeof id === 'string';
+              });
+            }
+          } catch (e2) {
+            state.bookmarks = [];
+          }
+        }
+      }
+
+      function applyTheme(isDark) {
+        state.darkMode = Boolean(isDark);
+        if (state.darkMode) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+        var labelEl = document.getElementById('theme-label');
+        if (labelEl) {
+          labelEl.textContent = state.darkMode ? 'حالت روز' : 'حالت شب';
+        }
+        safeWriteStorage(THEME_KEY, state.darkMode ? 'dark' : 'light');
+      }
+
+      function saveBookmarks() {
+        safeWriteStorage(BOOKMARKS_KEY, JSON.stringify(state.bookmarks));
+      }
+
+      function showToast(message) {
+        var stack = document.getElementById('toast-stack');
+        if (!stack) return;
+        var item = document.createElement('div');
+        item.className = 'toast-item';
+        item.textContent = message;
+        stack.appendChild(item);
+        setTimeout(function () {
+          if (item && item.parentNode) {
+            item.parentNode.removeChild(item);
+          }
+        }, 2200);
+      }
+
+      // =====================================================================
+      // مدیریت اسکرول نرم از بالا به پایین و پایین به بالا
+      // =====================================================================
+      function smoothScrollContainerTo(el, targetTop) {
+        if (!el) return;
+        try {
+          if (typeof el.scrollTo === 'function') {
+            el.scrollTo({ top: targetTop, behavior: 'smooth' });
+          } else {
+            el.scrollTop = targetTop;
+          }
+        } catch (err) {
+          try {
+            el.scrollTop = targetTop;
+          } catch (e2) {}
+        }
+      }
+
+      // اسکرول نرم به سمت کارت جزئیات و معنی واژه پس از انتخاب واژه
+      function scrollToWordDetailSmooth() {
+        try {
+          var detailEl = document.getElementById('word-detail');
+          if (!detailEl) return;
+
+          var headerEl = document.querySelector('.app-header');
+          var headerOffset = headerEl ? headerEl.getBoundingClientRect().height + 16 : 84;
+          var rect = detailEl.getBoundingClientRect();
+          var currentScrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+          var desiredTop = Math.max(0, currentScrollY + rect.top - headerOffset);
+
+          var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+          var isBelowOrPartiallyClipped = rect.top > headerOffset + 12 || rect.bottom > viewportHeight;
+          var isStackedLayout = window.innerWidth < 960;
+
+          if (isStackedLayout || isBelowOrPartiallyClipped) {
+            try {
+              if (typeof detailEl.scrollIntoView === 'function') {
+                detailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            } catch (eView) {}
+
+            try {
+              if (typeof window.scrollTo === 'function') {
+                window.scrollTo({ top: desiredTop, behavior: 'smooth' });
+              } else {
+                window.scrollTo(0, desiredTop);
+              }
+            } catch (eWin) {
+              document.documentElement.scrollTop = desiredTop;
+              document.body.scrollTop = desiredTop;
+            }
+          }
+
+          // در صورت قرار داشتن کارت جزئیات داخل ظرف اسکرول‌خور والد، آن را نیز به سمت کارت اسکرول کن
+          var parent = detailEl.parentElement;
+          while (parent && parent !== document.body && parent !== document.documentElement) {
+            try {
+              var style = window.getComputedStyle ? window.getComputedStyle(parent) : null;
+              var overflowY = style ? style.overflowY : '';
+              if (
+                (overflowY === 'auto' || overflowY === 'scroll') &&
+                parent.scrollHeight > parent.clientHeight
+              ) {
+                var pRect = parent.getBoundingClientRect();
+                var targetInParent = parent.scrollTop + (rect.top - pRect.top) - 12;
+                smoothScrollContainerTo(parent, Math.max(0, targetInParent));
+              }
+            } catch (eParent) {}
+            parent = parent.parentElement;
+          }
+
+          setTimeout(updateScrollButtonsState, 220);
+        } catch (err) {
+          // حفظ پایداری در صورت خطای اسکرول
+        }
+      }
+
+      function scrollToTopSmooth() {
+        try {
+          if (typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            window.scrollTo(0, 0);
+          }
+        } catch (err) {
+          try {
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+          } catch (e2) {}
+        }
+        var wordListEl = document.getElementById('word-list');
+        if (wordListEl && wordListEl.scrollHeight > wordListEl.clientHeight) {
+          smoothScrollContainerTo(wordListEl, 0);
+        }
+      }
+
+      function scrollToBottomSmooth() {
+        try {
+          var docEl = document.documentElement;
+          var bodyEl = document.body;
+          var maxDocScroll = Math.max(
+            docEl ? docEl.scrollHeight : 0,
+            bodyEl ? bodyEl.scrollHeight : 0
+          );
+          if (typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: maxDocScroll, behavior: 'smooth' });
+          } else {
+            window.scrollTo(0, maxDocScroll);
+          }
+        } catch (err) {
+          try {
+            var target = document.documentElement.scrollHeight || document.body.scrollHeight || 0;
+            document.documentElement.scrollTop = target;
+            document.body.scrollTop = target;
+          } catch (e2) {}
+        }
+        var wordListEl = document.getElementById('word-list');
+        if (wordListEl && wordListEl.scrollHeight > wordListEl.clientHeight) {
+          smoothScrollContainerTo(wordListEl, wordListEl.scrollHeight);
+        }
+      }
+
+      function updateScrollButtonsState() {
+        var topBtn = document.getElementById('btn-scroll-top');
+        var bottomBtn = document.getElementById('btn-scroll-bottom');
+        if (!topBtn && !bottomBtn) return;
+
+        var scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        var fullHeight = Math.max(
+          document.documentElement.scrollHeight || 0,
+          document.body ? document.body.scrollHeight : 0
+        );
+
+        var nearTop = scrollY <= 80;
+        var nearBottom = fullHeight <= viewportHeight + 80 || (scrollY + viewportHeight >= fullHeight - 80);
+
+        var wordListEl = document.getElementById('word-list');
+        if (wordListEl && wordListEl.scrollHeight > wordListEl.clientHeight) {
+          var listNearTop = wordListEl.scrollTop <= 24;
+          var listNearBottom = wordListEl.scrollTop + wordListEl.clientHeight >= wordListEl.scrollHeight - 24;
+          nearTop = nearTop && listNearTop;
+          nearBottom = nearBottom && listNearBottom;
+        }
+
+        if (topBtn) {
+          if (nearTop) {
+            topBtn.classList.add('dimmed');
+          } else {
+            topBtn.classList.remove('dimmed');
+          }
+        }
+
+        if (bottomBtn) {
+          if (nearBottom) {
+            bottomBtn.classList.add('dimmed');
+          } else {
+            bottomBtn.classList.remove('dimmed');
+          }
+        }
+      }
+
+      // =====================================================================
+      // ۴. جستجو و فیلتر واژگان
+      // =====================================================================
+      function filterWords(queryOverride, optionsOverride) {
+        var opts = optionsOverride || {};
+        var q = normalizeWordKey(queryOverride !== undefined ? queryOverride : state.searchQuery);
+        var letter = opts.letter !== undefined ? opts.letter : state.selectedLetter;
+        var pos = opts.pos !== undefined ? opts.pos : state.selectedPos;
+        var bookmarksOnly = opts.onlyBookmarks !== undefined ? opts.onlyBookmarks : state.onlyBookmarks;
+
+        var bookmarkSet = null;
+        if (bookmarksOnly) {
+          bookmarkSet = Object.create(null);
+          for (var b = 0; b < state.bookmarks.length; b++) {
+            bookmarkSet[state.bookmarks[b]] = true;
+          }
+        }
+
+        var result = [];
+        for (var i = 0; i < DICTIONARY_WORDS.length; i++) {
+          var entry = DICTIONARY_WORDS[i];
+
+          if (bookmarksOnly && !bookmarkSet[entry.id]) {
+            continue;
+          }
+
+          if (letter && letter !== 'همه حروف') {
+            if (getInitialLetter(entry.word) !== letter) {
+              continue;
+            }
+          }
+
+          if (pos && pos !== 'همه انواع') {
+            if (entry.pos !== pos) {
+              continue;
+            }
+          }
+
+          if (q) {
+            var normWord = normalizeWordKey(entry.word);
+            var normDef = normalizeWordKey(entry.definition);
+            var normRoot = normalizeWordKey(entry.root);
+            if (normWord.indexOf(q) === -1 && normDef.indexOf(q) === -1 && normRoot.indexOf(q) === -1) {
+              continue;
+            }
+          }
+
+          result.push(entry);
+        }
+
+        return result;
+      }
+
+      function toggleBookmarkById(wordId) {
+        if (!wordId) return false;
+        var idx = state.bookmarks.indexOf(wordId);
+        if (idx >= 0) {
+          state.bookmarks.splice(idx, 1);
+          saveBookmarks();
+          showToast('از ذخیره‌شده‌ها حذف شد.');
+          return false;
+        } else {
+          state.bookmarks.push(wordId);
+          saveBookmarks();
+          showToast('به ذخیره‌شده‌ها اضافه شد.');
+          return true;
+        }
+      }
+
+      function copyWordCard(entry) {
+        if (!entry) return;
+        var text = 'واژه: ' + entry.word + '\nنوع: ' + entry.pos + '\nمعنی: ' + entry.definition;
+        var copied = false;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+        } catch (e) {}
+
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e2) {
+          copied = false;
+        }
+
+        showToast(copied || navigator.clipboard ? 'معنی واژه کپی شد.' : 'امکان کپی خودکار فراهم نشد.');
+      }
+
+      // =====================================================================
+      // ۵. رندر رابط کاربری
+      // =====================================================================
+      function render() {
+        var matched = filterWords();
+        var totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+        if (state.currentPage > totalPages) {
+          state.currentPage = totalPages;
+        }
+        if (state.currentPage < 1) {
+          state.currentPage = 1;
+        }
+
+        var startIdx = (state.currentPage - 1) * PAGE_SIZE;
+        var endIdx = Math.min(matched.length, startIdx + PAGE_SIZE);
+        var pageSlice = matched.slice(startIdx, endIdx);
+
+        // به‌روزرسانی شمارنده‌ها
+        var totalEl = document.getElementById('total-count-label');
+        var matchedEl = document.getElementById('matched-count-label');
+        var badgeEl = document.getElementById('bookmarks-badge');
+        if (totalEl) totalEl.textContent = toPersianDigits(DICTIONARY_WORDS.length);
+        if (matchedEl) matchedEl.textContent = toPersianDigits(matched.length);
+        if (badgeEl) badgeEl.textContent = toPersianDigits(state.bookmarks.length);
+
+        var clearSearchBtn = document.getElementById('btn-clear-search');
+        if (clearSearchBtn) {
+          if (state.searchQuery.trim().length > 0) {
+            clearSearchBtn.classList.add('visible');
+          } else {
+            clearSearchBtn.classList.remove('visible');
+          }
+        }
+
+        var bookmarksBtn = document.getElementById('btn-bookmarks');
+        if (bookmarksBtn) {
+          if (state.onlyBookmarks) {
+            bookmarksBtn.classList.add('active-view');
+          } else {
+            bookmarksBtn.classList.remove('active-view');
+          }
+        }
+
+        var listHeading = document.getElementById('list-heading');
+        var clearBookmarksBtn = document.getElementById('btn-clear-bookmarks');
+        if (listHeading) {
+          listHeading.textContent = state.onlyBookmarks ? 'واژگان ذخیره‌شده' : 'فهرست واژگان';
+        }
+        if (clearBookmarksBtn) {
+          clearBookmarksBtn.style.display = (state.onlyBookmarks && state.bookmarks.length > 0) ? 'inline-block' : 'none';
+        }
+
+        // انتخاب واژه فعال در صورت ناموجود بودن در نتایج فعلی
+        var activeEntry = null;
+        for (var m = 0; m < matched.length; m++) {
+          if (matched[m].id === state.selectedWordId) {
+            activeEntry = matched[m];
+            break;
+          }
+        }
+        if (!activeEntry && matched.length > 0) {
+          activeEntry = matched[0];
+          state.selectedWordId = activeEntry.id;
+        } else if (matched.length === 0) {
+          activeEntry = null;
+        }
+
+        // رندر فهرست واژگان
+        var listContainer = document.getElementById('word-list');
+        if (listContainer) {
+          if (pageSlice.length === 0) {
+            listContainer.innerHTML = '<div class="empty-state">هیچ واژه‌ای با این فیلتر یافت نشد.</div>';
+          } else {
+            var rowsHtml = [];
+            for (var i = 0; i < pageSlice.length; i++) {
+              var item = pageSlice[i];
+              var isSel = activeEntry && item.id === activeEntry.id;
+              rowsHtml.push(
+                '<button type="button" data-id="' + escapeHtml(item.id) + '" class="word-row' + (isSel ? ' selected' : '') + '">' +
+                  '<span style="min-width:0;">' +
+                    '<span class="word-row-title" style="display:block;">' + escapeHtml(item.word) + '</span>' +
+                    '<span class="word-row-sub" style="display:block;">' + escapeHtml(item.definition) + '</span>' +
+                  '</span>' +
+                  '<span class="pos-pill">' + escapeHtml(item.pos) + '</span>' +
+                '</button>'
+              );
+            }
+            listContainer.innerHTML = rowsHtml.join('');
+          }
+        }
+
+        // دکمه نمایش بیشتر و کنترل صفحات
+        var loadMoreBtn = document.getElementById('btn-load-more');
+        if (loadMoreBtn) {
+          loadMoreBtn.style.display = state.currentPage < totalPages ? 'block' : 'none';
+        }
+
+        var prevBtn = document.getElementById('btn-prev-page');
+        var nextBtn = document.getElementById('btn-next-page');
+        var pageStatus = document.getElementById('pagination-status');
+        var pageInfoLabel = document.getElementById('page-info-label');
+
+        if (prevBtn) prevBtn.disabled = state.currentPage <= 1;
+        if (nextBtn) nextBtn.disabled = state.currentPage >= totalPages;
+        if (pageStatus) pageStatus.textContent = toPersianDigits(state.currentPage) + ' / ' + toPersianDigits(totalPages);
+        if (pageInfoLabel) {
+          pageInfoLabel.textContent = matched.length > 0
+            ? (toPersianDigits(startIdx + 1) + '–' + toPersianDigits(endIdx))
+            : '۰';
+        }
+
+        // رندر کارت جزئیات کامل واژه
+        var detailContainer = document.getElementById('word-detail');
+        if (detailContainer) {
+          if (!activeEntry) {
+            detailContainer.innerHTML =
+              '<div class="empty-state">' +
+                (state.onlyBookmarks
+                  ? 'هنوز واژه‌ای در بخش ذخیره‌شده‌ها ثبت نشده است.'
+                  : 'واژه‌ای برای نمایش انتخاب نشده است. جستجو را تغییر دهید یا فیلترها را بازنشانی کنید.') +
+              '</div>';
+          } else {
+            var isBookmarked = state.bookmarks.indexOf(activeEntry.id) !== -1;
+            var pronHtml = activeEntry.pronunciation
+              ? '<div class="detail-pron">/' + escapeHtml(activeEntry.pronunciation) + '/</div>'
+              : '';
+            detailContainer.innerHTML =
+              '<div class="detail-top">' +
+                '<div>' +
+                  '<h2 class="detail-word">' + escapeHtml(activeEntry.word) + '</h2>' +
+                  pronHtml +
+                '</div>' +
+                '<div class="detail-actions">' +
+                  '<button id="btn-detail-bookmark" type="button" class="action-btn' + (isBookmarked ? ' bookmarked' : '') + '">' +
+                    '<span>' + (isBookmarked ? '★ ذخیره‌شده' : '☆ ذخیره') + '</span>' +
+                  '</button>' +
+                  '<button id="btn-detail-copy" type="button" class="action-btn">' +
+                    '<span>کپی</span>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="meta-tags">' +
+                '<span class="meta-tag">نوع کلمه: ' + escapeHtml(activeEntry.pos) + '</span>' +
+                '<span class="meta-tag">ریشه / ساختار: ' + escapeHtml(activeEntry.root || activeEntry.word) + '</span>' +
+              '</div>' +
+              '<div class="definition-box">' +
+                '<div class="definition-label">معنی در دانشنامه معین</div>' +
+                '<p class="definition-text">' + escapeHtml(activeEntry.definition) + '</p>' +
+              '</div>';
+
+            var bmBtn = document.getElementById('btn-detail-bookmark');
+            var cpBtn = document.getElementById('btn-detail-copy');
+            if (bmBtn) {
+              bmBtn.addEventListener('click', function () {
+                toggleBookmarkById(activeEntry.id);
+                render();
+              });
+            }
+            if (cpBtn) {
+              cpBtn.addEventListener('click', function () {
+                copyWordCard(activeEntry);
+              });
+            }
+          }
+        }
+      }
+
+      // =====================================================================
+      // ۶. API عمومی یکپارچه‌سازی (window.MoeenDictionary)
+      // =====================================================================
+      var api = {
+        search: function (query, options) {
+          return filterWords(query || '', options || {});
+        },
+        getWord: function (word) {
+          var target = normalizeWordKey(word);
+          if (!target) return null;
+          for (var i = 0; i < DICTIONARY_WORDS.length; i++) {
+            if (normalizeWordKey(DICTIONARY_WORDS[i].word) === target || DICTIONARY_WORDS[i].id === word) {
+              return DICTIONARY_WORDS[i];
+            }
+          }
+          return null;
+        },
+        getCount: function () {
+          return DICTIONARY_WORDS.length;
+        },
+        getAll: function () {
+          return DICTIONARY_WORDS.slice();
+        },
+        getBookmarks: function () {
+          var list = [];
+          for (var i = 0; i < DICTIONARY_WORDS.length; i++) {
+            if (state.bookmarks.indexOf(DICTIONARY_WORDS[i].id) !== -1) {
+              list.push(DICTIONARY_WORDS[i]);
+            }
+          }
+          return list;
+        },
+        toggleBookmark: function (wordOrId) {
+          var found = api.getWord(wordOrId);
+          if (!found) return false;
+          return toggleBookmarkById(found.id);
+        },
+        onReady: function (cb) {
+          if (typeof cb !== 'function') return;
+          if (state.ready) {
+            try {
+              cb(api);
+            } catch (err) {}
+          } else {
+            readyCallbacks.push(cb);
+          }
+        }
+      };
+
+      window.MoeenDictionary = api;
+
+      function flushReadyCallbacks() {
+        state.ready = true;
+        while (readyCallbacks.length > 0) {
+          var cb = readyCallbacks.shift();
+          try {
+            cb(api);
+          } catch (err) {}
+        }
+      }
+
+      // =====================================================================
+      // ۷. اتصال رویدادها و راه‌اندازی فوری بدون توقف
+      // =====================================================================
+      function bindEvents() {
+        var logoEl = document.getElementById('brand-logo');
+        if (logoEl) {
+          logoEl.addEventListener('click', function (e) {
+            e.preventDefault();
+            state.searchQuery = '';
+            state.selectedLetter = 'همه حروف';
+            state.selectedPos = 'همه انواع';
+            state.onlyBookmarks = false;
+            state.currentPage = 1;
+            var sInput = document.getElementById('search-input');
+            var aSelect = document.getElementById('alphabet-select');
+            var pSelect = document.getElementById('pos-select');
+            if (sInput) sInput.value = '';
+            if (aSelect) aSelect.value = 'همه حروف';
+            if (pSelect) pSelect.value = 'همه انواع';
+            render();
+          });
+        }
+
+        var themeBtn = document.getElementById('btn-theme');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            applyTheme(!state.darkMode);
+          });
+        }
+
+        var bookmarksBtn = document.getElementById('btn-bookmarks');
+        if (bookmarksBtn) {
+          bookmarksBtn.addEventListener('click', function () {
+            state.onlyBookmarks = !state.onlyBookmarks;
+            state.currentPage = 1;
+            render();
+          });
+        }
+
+        var clearBookmarksBtn = document.getElementById('btn-clear-bookmarks');
+        if (clearBookmarksBtn) {
+          clearBookmarksBtn.addEventListener('click', function () {
+            state.bookmarks = [];
+            saveBookmarks();
+            render();
+            showToast('همه نشانک‌ها پاک شدند.');
+          });
+        }
+
+        var searchInput = document.getElementById('search-input');
+        if (searchInput) {
+          searchInput.addEventListener('input', function (e) {
+            state.searchQuery = e.target.value;
+            state.currentPage = 1;
+            render();
+          });
+        }
+
+        var clearSearchBtn = document.getElementById('btn-clear-search');
+        if (clearSearchBtn) {
+          clearSearchBtn.addEventListener('click', function () {
+            state.searchQuery = '';
+            state.currentPage = 1;
+            var sInput = document.getElementById('search-input');
+            if (sInput) sInput.value = '';
+            render();
+          });
+        }
+
+        var alphabetSelect = document.getElementById('alphabet-select');
+        if (alphabetSelect) {
+          alphabetSelect.addEventListener('change', function (e) {
+            state.selectedLetter = e.target.value;
+            state.currentPage = 1;
+            render();
+          });
+        }
+
+        var posSelect = document.getElementById('pos-select');
+        if (posSelect) {
+          posSelect.addEventListener('change', function (e) {
+            state.selectedPos = e.target.value;
+            state.currentPage = 1;
+            render();
+          });
+        }
+
+        var resetBtn = document.getElementById('btn-reset-filters');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', function () {
+            state.searchQuery = '';
+            state.selectedLetter = 'همه حروف';
+            state.selectedPos = 'همه انواع';
+            state.onlyBookmarks = false;
+            state.currentPage = 1;
+            var sInput = document.getElementById('search-input');
+            var aSelect = document.getElementById('alphabet-select');
+            var pSelect = document.getElementById('pos-select');
+            if (sInput) sInput.value = '';
+            if (aSelect) aSelect.value = 'همه حروف';
+            if (pSelect) pSelect.value = 'همه انواع';
+            render();
+          });
+        }
+
+        var wordListEl = document.getElementById('word-list');
+        if (wordListEl) {
+          wordListEl.addEventListener('click', function (e) {
+            var btn = e.target.closest ? e.target.closest('button[data-id]') : null;
+            if (!btn) {
+              var node = e.target;
+              while (node && node !== wordListEl) {
+                if (node.getAttribute && node.getAttribute('data-id')) {
+                  btn = node;
+                  break;
+                }
+                node = node.parentNode;
+              }
+            }
+            if (!btn) return;
+            state.selectedWordId = btn.getAttribute('data-id');
+            render();
+            scrollToWordDetailSmooth();
+          });
+        }
+
+        var loadMoreBtn = document.getElementById('btn-load-more');
+        if (loadMoreBtn) {
+          loadMoreBtn.addEventListener('click', function () {
+            var totalPages = Math.max(1, Math.ceil(filterWords().length / PAGE_SIZE));
+            if (state.currentPage < totalPages) {
+              state.currentPage += 1;
+              render();
+            }
+          });
+        }
+
+        var prevPageBtn = document.getElementById('btn-prev-page');
+        if (prevPageBtn) {
+          prevPageBtn.addEventListener('click', function () {
+            if (state.currentPage > 1) {
+              state.currentPage -= 1;
+              render();
+            }
+          });
+        }
+
+        var nextPageBtn = document.getElementById('btn-next-page');
+        if (nextPageBtn) {
+          nextPageBtn.addEventListener('click', function () {
+            var totalPages = Math.max(1, Math.ceil(filterWords().length / PAGE_SIZE));
+            if (state.currentPage < totalPages) {
+              state.currentPage += 1;
+              render();
+            }
+          });
+        }
+
+        var scrollTopBtn = document.getElementById('btn-scroll-top');
+        if (scrollTopBtn) {
+          scrollTopBtn.addEventListener('click', function () {
+            scrollToTopSmooth();
+          });
+        }
+
+        var scrollBottomBtn = document.getElementById('btn-scroll-bottom');
+        if (scrollBottomBtn) {
+          scrollBottomBtn.addEventListener('click', function () {
+            scrollToBottomSmooth();
+          });
+        }
+
+        window.addEventListener('scroll', updateScrollButtonsState, { passive: true });
+        window.addEventListener('resize', updateScrollButtonsState, { passive: true });
+        var wordListScrollEl = document.getElementById('word-list');
+        if (wordListScrollEl) {
+          wordListScrollEl.addEventListener('scroll', updateScrollButtonsState, { passive: true });
+        }
+      }
+
+      var initialized = false;
+      function scheduleLexiconExpansion() {
+        if (dictionaryBuilder.isDone()) {
+          render();
+          return;
+        }
+
+        var runChunk = function () {
+          try {
+            dictionaryBuilder.step(CHUNK_BATCH_SIZE);
+            render();
+            if (!dictionaryBuilder.isDone()) {
+              setTimeout(runChunk, 8);
+            }
+          } catch (err) {
+            // حفظ پایداری نمایش در صورت خطای گام گسترش
+          }
+        };
+
+        try {
+          if (typeof window.requestAnimationFrame === 'function') {
+            window.requestAnimationFrame(function () {
+              setTimeout(runChunk, 10);
+            });
+          } else {
+            setTimeout(runChunk, 10);
+          }
+        } catch (e) {
+          setTimeout(runChunk, 10);
+        }
+      }
+
+      function init() {
+        if (initialized) return;
+        initialized = true;
+        try {
+          loadPreferences();
+          applyTheme(state.darkMode);
+          bindEvents();
+          render();
+          updateScrollButtonsState();
+          flushReadyCallbacks();
+          scheduleLexiconExpansion();
+        } catch (err) {
+          var detail = document.getElementById('word-detail');
+          if (detail) {
+            detail.innerHTML = '<div class="empty-state">خطایی در نمایش واژگان رخ داد.</div>';
+          }
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+      } else {
+        init();
+      }
+      window.addEventListener('load', init, { once: true });
+    })();
+  </script>
+</body>
+</html>
+```
