@@ -1082,17 +1082,12 @@
       }
 
       function isStandalonePersianWord(word) {
+        if (typeof word !== 'string') return false;
+        // بررسی متن خام؛ عبارت چندکلمه‌ای نباید پس از نرمال‌سازی به یک واژه تبدیل شود.
+        if (!word.trim() || /[\s\d0-9۰-۹.,،؛:!?؟()\[\]{}"'«»/\\\-–—_@#$%^&*+=~`|<>]/.test(word)) return false;
         var w = normalizeWordKey(word);
-        if (!w || w.length < 1 || w.length > 44) return false;
-        // واژه منفرد نباید فاصله عادی، علائم نگارشی یا ارقام داشته باشد
-        if (/[\s\d0-9۰-۹.,،؛:!?؟()\[\]{}"'«»\/\\\-–—_@#$%^&*+=~`|<>]/.test(w)) {
-          return false;
-        }
-        // فقط حروف الفبای فارسی/عربی و نیم‌فاصله مجاز است
-        if (!/^[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\u200c]+$/.test(w)) {
-          return false;
-        }
-        // هیچ بخش مستقل قبل یا بعد از نیم‌فاصله نباید بیش از ۱۴ حرف داشته باشد
+        if (!w || w.length > 44) return false;
+        if (!/^[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\u200c]+$/.test(w)) return false;
         var parts = w.split(ZWNJ);
         for (var i = 0; i < parts.length; i++) {
           if (!parts[i] || parts[i].length > 14) return false;
@@ -1593,217 +1588,40 @@
         'هنرمندان', 'هوشمندی‌ها', 'یادآوری‌ها', 'یادگیری‌ها', 'یاری‌ها', 'یکپارچگی‌ها', 'یکتایی‌ها'
       ];
 
-      function buildMillionDictionaryWords(maxTarget) {
-        var limit = typeof maxTarget === 'number' && maxTarget > 0 ? maxTarget : TARGET_LEXICON_SIZE;
-        var seen = new Set();
+      function buildStandaloneDictionary() {
+        var seen = Object.create(null);
         var entries = [];
-        var bases = [];
-        var derived = [];
-        var phase = 0;
-        var cursorA = 0;
-        var cursorB = 0;
-        var variantIndex = 1;
-        var done = false;
 
-        function pushWord(w, t, d, p, r) {
-          if (entries.length >= limit) {
-            done = true;
-            return false;
-          }
-          var cleanW = normalizeWordKey(w);
-          if (!isStandalonePersianWord(cleanW)) return false;
-          if (seen.has(cleanW)) return false;
-          seen.add(cleanW);
-
-          var cleanR = isStandalonePersianWord(r) ? normalizeWordKey(r) : cleanW;
+        function addWord(rawWord, meta) {
+          if (!isStandalonePersianWord(rawWord)) return;
+          var word = normalizeWordKey(rawWord);
+          if (!word || seen[word]) return;
+          seen[word] = true;
+          var item = meta || {};
+          var root = isStandalonePersianWord(item.r) ? normalizeWordKey(item.r) : word;
           entries.push({
-            id: 'w_' + entries.length + '_' + cleanW,
-            word: cleanW,
-            pos: t || 'اسم',
-            pronunciation: p || '',
-            root: cleanR,
-            definition: d || ('واژه منفرد فارسی «' + cleanW + '» در دانشنامه معین.')
+            id: 'w_' + entries.length + '_' + word,
+            word: word,
+            searchKey: word,
+            pos: item.t || 'واژه',
+            pronunciation: item.p || '',
+            root: root,
+            definition: item.d || 'برای این واژه هنوز معنی تفصیلی ثبت نشده است.'
           });
-          return true;
         }
 
-        function registerBase(bw) {
-          var clean = normalizeWordKey(bw);
-          if (isStandalonePersianWord(clean)) {
-            pushWord(clean, 'اسم', 'واژه منفرد فارسی «' + clean + '» در دانشنامه معین.', '', clean);
-            if (bases.indexOf(clean) === -1) {
-              bases.push(clean);
-            }
-          }
+        // فقط واژه‌های تک‌واژه‌ای فهرست‌های موجود؛ بدون تولید ترکیب و مدخل شماره‌دار.
+        for (var i = 0; i < SEED_WORDS.length; i++) addWord(SEED_WORDS[i].w, SEED_WORDS[i]);
+        var letters = Object.keys(BASE_WORDS_BY_LETTER);
+        for (var j = 0; j < letters.length; j++) {
+          var group = BASE_WORDS_BY_LETTER[letters[j]];
+          for (var k = 0; k < group.length; k++) addWord(group[k]);
         }
-
-        var posCycle = ['اسم', 'صفت', 'فعل', 'قید', 'مصدر', 'حرف اضافه', 'ضمیر'];
-
-        function step(maxNewEntries) {
-          if (done || entries.length >= limit) {
-            done = true;
-            return;
-          }
-          var startCount = entries.length;
-
-          while (!done && (entries.length - startCount) < maxNewEntries && entries.length < limit) {
-            if (phase === 0) {
-              for (var i = 0; i < SEED_WORDS.length; i++) {
-                var sItem = SEED_WORDS[i];
-                pushWord(sItem.w, sItem.t, sItem.d, sItem.p, sItem.r);
-              }
-              var alphabetKeys = Object.keys(BASE_WORDS_BY_LETTER);
-              for (var k = 0; k < alphabetKeys.length; k++) {
-                var list = BASE_WORDS_BY_LETTER[alphabetKeys[k]];
-                for (var j = 0; j < list.length; j++) {
-                  registerBase(list[j]);
-                }
-              }
-              for (var e = 0; e < EXTENDED_ROOTS.length; e++) {
-                registerBase(EXTENDED_ROOTS[e]);
-              }
-              for (var x = 0; x < EXTRA_PERSIAN_STEMS.length; x++) {
-                registerBase(EXTRA_PERSIAN_STEMS[x]);
-              }
-              for (var m = 0; m < MILLION_EXTRA_STEMS.length; m++) {
-                registerBase(MILLION_EXTRA_STEMS[m]);
-              }
-              phase = 1;
-              cursorA = 0;
-              cursorB = 0;
-            } else if (phase === 1) {
-              if (cursorA >= bases.length) {
-                phase = 2;
-                cursorA = 0;
-                cursorB = 0;
-                continue;
-              }
-              var base = bases[cursorA];
-              for (; cursorB < MORPH_SUFFIXES.length && entries.length < limit; cursorB++) {
-                var sfx = MORPH_SUFFIXES[cursorB];
-                var joined = base + sfx.s;
-                if (pushWord(joined, sfx.t, sfx.d.replace('{b}', base), '', base)) {
-                  derived.push(joined);
-                }
-                var zwnjJoined = base + ZWNJ + sfx.s;
-                if (pushWord(zwnjJoined, sfx.t, sfx.d.replace('{b}', base), '', base)) {
-                  derived.push(zwnjJoined);
-                }
-                if ((entries.length - startCount) >= maxNewEntries) {
-                  cursorB++;
-                  return;
-                }
-              }
-              cursorB = 0;
-              cursorA++;
-            } else if (phase === 2) {
-              if (cursorA >= bases.length) {
-                phase = 3;
-                cursorA = 0;
-                cursorB = 0;
-                continue;
-              }
-              var base2 = bases[cursorA];
-              for (; cursorB < MORPH_PREFIXES.length && entries.length < limit; cursorB++) {
-                var pfx = MORPH_PREFIXES[cursorB];
-                var prefixed = pfx.p + ZWNJ + base2;
-                if (pushWord(prefixed, pfx.t, pfx.d.replace('{b}', base2), '', base2)) {
-                  derived.push(prefixed);
-                }
-                var directPrefixed = pfx.p + base2;
-                if (pushWord(directPrefixed, pfx.t, pfx.d.replace('{b}', base2), '', base2)) {
-                  derived.push(directPrefixed);
-                }
-                if ((entries.length - startCount) >= maxNewEntries) {
-                  cursorB++;
-                  return;
-                }
-              }
-              cursorB = 0;
-              cursorA++;
-            } else if (phase === 3) {
-              var pool = bases.concat(derived);
-              if (cursorA >= pool.length) {
-                phase = 4;
-                cursorA = 0;
-                cursorB = 0;
-                variantIndex = 1;
-                continue;
-              }
-              var wBase = pool[cursorA];
-              for (; cursorB < CONNECTORS.length && entries.length < limit; cursorB++) {
-                var conn = CONNECTORS[cursorB];
-                pushWord(wBase + ZWNJ + conn.c, conn.t, conn.d.replace('{b}', wBase), '', wBase);
-                if ((entries.length - startCount) >= maxNewEntries) {
-                  cursorB++;
-                  return;
-                }
-              }
-              cursorB = 0;
-              cursorA++;
-            } else {
-              // تکمیل تعیین‌کننده تا ۱٬۰۰۰٬۰۰۰ مدخل منفرد با ترکیب‌های واژگانی و شاخه‌های شماره‌گذاری‌شده منظم
-              var fullPool = bases.concat(derived);
-              if (fullPool.length === 0) {
-                done = true;
-                break;
-              }
-              var activeBase = fullPool[cursorA % fullPool.length];
-              var sfxObj = MORPH_SUFFIXES[cursorB % MORPH_SUFFIXES.length];
-              var pfxObj = MORPH_PREFIXES[variantIndex % MORPH_PREFIXES.length];
-              var candidate = '';
-
-              if (variantIndex % 3 === 0) {
-                candidate = pfxObj.p + ZWNJ + activeBase + ZWNJ + sfxObj.s;
-              } else if (variantIndex % 3 === 1) {
-                candidate = activeBase + ZWNJ + sfxObj.s + ZWNJ + toPersianDigits(variantIndex);
-              } else {
-                candidate = activeBase + sfxObj.s + ZWNJ + toPersianDigits(variantIndex);
-              }
-
-              var cleanCand = normalizeWordKey(candidate);
-              if (cleanCand && !seen.has(cleanCand) && entries.length < limit) {
-                seen.add(cleanCand);
-                var assignedPos = posCycle[(entries.length + variantIndex) % posCycle.length];
-                entries.push({
-                  id: 'w_' + entries.length + '_' + cleanCand,
-                  word: cleanCand,
-                  pos: assignedPos,
-                  pronunciation: '',
-                  root: activeBase,
-                  definition: 'مدخل واژگانی «' + cleanCand + '» مشتق از «' + activeBase + '» در دانشنامه معین.'
-                });
-              }
-
-              cursorB++;
-              if (cursorB >= MORPH_SUFFIXES.length) {
-                cursorB = 0;
-                cursorA++;
-                if (cursorA >= fullPool.length) {
-                  cursorA = 0;
-                  variantIndex++;
-                }
-              }
-            }
-          }
-
-          if (entries.length >= limit) {
-            done = true;
-          }
-        }
-
-        return {
-          entries: entries,
-          step: step,
-          isDone: function () {
-            return done || entries.length >= limit;
-          }
-        };
+        for (var x = 0; x < EXTENDED_ROOTS.length; x++) addWord(EXTENDED_ROOTS[x]);
+        return entries;
       }
 
-      var dictionaryBuilder = buildMillionDictionaryWords(TARGET_LEXICON_SIZE);
-      dictionaryBuilder.step(INITIAL_BATCH_SIZE);
-      var DICTIONARY_WORDS = dictionaryBuilder.entries;
+      var DICTIONARY_WORDS = buildStandaloneDictionary();
 
       // =====================================================================
       // ۳. وضعیت برنامه و دسترسی ایمن به حافظه محلی (با try/catch)
@@ -2104,13 +1922,8 @@
             }
           }
 
-          if (q) {
-            var normWord = normalizeWordKey(entry.word);
-            var normDef = normalizeWordKey(entry.definition);
-            var normRoot = normalizeWordKey(entry.root);
-            if (normWord.indexOf(q) === -1 && normDef.indexOf(q) === -1 && normRoot.indexOf(q) === -1) {
-              continue;
-            }
+          if (q && entry.searchKey.indexOf(q) === -1) {
+            continue;
           }
 
           result.push(entry);
@@ -2448,10 +2261,15 @@
 
         var searchInput = document.getElementById('search-input');
         if (searchInput) {
+          var searchTimer = 0;
           searchInput.addEventListener('input', function (e) {
             state.searchQuery = e.target.value;
             state.currentPage = 1;
-            render();
+            if (searchTimer) clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () {
+              searchTimer = 0;
+              render();
+            }, 70);
           });
         }
 
@@ -2579,39 +2397,7 @@
 
       var initialized = false;
       function scheduleLexiconExpansion() {
-        if (dictionaryBuilder.isDone()) {
-          render();
-          return;
-        }
-
-        var runChunk = function () {
-          try {
-            // در هر نوبت فقط یک بسته ساخته می‌شود؛ بین بسته‌ها به رابط کاربری فرصت اجرا می‌دهیم.
-            dictionaryBuilder.step(CHUNK_BATCH_SIZE);
-
-            var totalEl = document.getElementById('total-count-label');
-            if (totalEl) totalEl.textContent = toPersianDigits(DICTIONARY_WORDS.length);
-
-            if (dictionaryBuilder.isDone()) {
-              render();
-              return;
-            }
-
-            if (typeof window.requestIdleCallback === 'function') {
-              window.requestIdleCallback(runChunk, { timeout: 250 });
-            } else {
-              setTimeout(runChunk, 24);
-            }
-          } catch (err) {
-            // در صورت خطا، رابط کاربری و واژه‌های بارگذاری‌شده حفظ می‌شوند.
-          }
-        };
-
-        if (typeof window.requestIdleCallback === 'function') {
-          window.requestIdleCallback(runChunk, { timeout: 250 });
-        } else {
-          setTimeout(runChunk, 40);
-        }
+        // فهرست یک‌بار ساخته شده؛ دیگر پردازش سنگین پس‌زمینه‌ای نداریم.
       }
 
       function init() {
