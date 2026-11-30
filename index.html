@@ -1299,7 +1299,7 @@
         var seen = Object.create(null);
         var entries = [];
 
-        function addWord(rawWord, meta) {
+        function addWord(rawWord, meta, fromMoein) {
           if (!isStandalonePersianWord(rawWord)) return;
           var word = normalizeWordKey(rawWord);
           if (!word) return;
