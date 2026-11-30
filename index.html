@@ -871,6 +871,9 @@
         max-width: calc(100vw - 78px);
       }
     }
+  .definition-text { white-space: pre-line; }
+    .data-source-credit { margin: 24px auto 16px; max-width: 1100px; padding: 12px 18px; color: var(--text-soft); font-size: .78rem; text-align: center; line-height: 1.8; }
+    .data-source-credit a { color: var(--accent); font-weight: 800; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -995,6 +998,7 @@
           <option value="مصدر">مصدر</option>
           <option value="حرف اضافه">حرف اضافه</option>
           <option value="ضمیر">ضمیر</option>
+          <option value="نوع ثبت نشده">نوع ثبت نشده</option>
         </select>
       </div>
 
@@ -1036,6 +1040,8 @@
     </div>
   </main>
 
+  <div class="data-source-credit">داده‌های واژگان از مجموعهٔ فرهنگ معین در مخزن <a href="https://github.com/MansourM/persian-to-persian-dictionary" target="_blank" rel="noopener">Persian to Persian Dictionary</a> گرفته شده‌اند. مجوز اعلام‌شده در مخزن منبع: GNU GPL v2.</div>
+  <script src="./moein-data.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1296,23 +1302,40 @@
         function addWord(rawWord, meta) {
           if (!isStandalonePersianWord(rawWord)) return;
           var word = normalizeWordKey(rawWord);
-          if (!word || seen[word]) return;
-          seen[word] = true;
+          if (!word) return;
           var item = meta || {};
+          var definition = typeof item.d === 'string' ? item.d.trim() : '';
+          if (seen[word]) {
+            // برای واژه‌های نمونه، معنی مستند فرهنگ معین جایگزین متن آزمایشی می‌شود؛ شناسهٔ ذخیره‌شده ثابت می‌ماند.
+            if (fromMoein && definition) entries[seen[word] - 1].definition = definition;
+            return;
+          }
+          if (!definition) return;
+          seen[word] = entries.length + 1;
           var root = isStandalonePersianWord(item.r) ? normalizeWordKey(item.r) : word;
           entries.push({
-            id: 'w_' + entries.length + '_' + word,
+            id: 'w_' + (entries.length) + '_' + word,
             word: word,
             searchKey: word,
-            pos: item.t || 'واژه',
+            pos: item.t || 'نوع ثبت نشده',
             pronunciation: item.p || '',
             root: root,
-            definition: item.d || 'برای این واژه هنوز معنی تفصیلی ثبت نشده است.'
+            definition: definition
           });
         }
 
-        // فقط واژه‌های تک‌واژه‌ای فهرست‌های موجود؛ بدون تولید ترکیب و مدخل شماره‌دار.
+        // واژه‌های نمونهٔ قبلی برای حفظ شناسهٔ نشانک‌ها.
         for (var i = 0; i < SEED_WORDS.length; i++) addWord(SEED_WORDS[i].w, SEED_WORDS[i]);
+
+        // داده‌های واقعی فرهنگ معین؛ هر مدخل با همهٔ معنی‌های ثبت‌شده‌اش.
+        var moeinData = Array.isArray(window.MOEIN_DATA) ? window.MOEIN_DATA : [];
+        for (var m = 0; m < moeinData.length; m++) {
+          var sourceEntry = moeinData[m];
+          if (sourceEntry && sourceEntry.length >= 2) {
+            addWord(sourceEntry[0], { d: sourceEntry[1], t: 'نوع ثبت نشده', r: sourceEntry[0] }, true);
+          }
+        }
+
         var letters = Object.keys(BASE_WORDS_BY_LETTER);
         for (var j = 0; j < letters.length; j++) {
           var group = BASE_WORDS_BY_LETTER[letters[j]];
