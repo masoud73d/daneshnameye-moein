@@ -1060,12 +1060,13 @@
       function normalizeArabicPersian(str) {
         if (typeof str !== 'string') return '';
         return str
-          .replace(/\u064A/g, '\u06CC')
-          .replace(/\u0643/g, '\u06A9')
-          .replace(/\u0624/g, '\u0648')
-          .replace(/\u0625|\u0623|\u0622/g, '\u0627')
-          .replace(/\u0626/g, '\u06CC')
-          .replace(/\u0649/g, '\u06CC');
+          .replace(/[\u064A\u0649]/g, '\u06CC')
+          .replace(/[\u0643]/g, '\u06A9')
+          .replace(/[\u0624]/g, '\u0648')
+          .replace(/[\u0625\u0623\u0622]/g, '\u0627')
+          .replace(/[\u0626]/g, '\u06CC')
+          .replace(/[\u0640]/g, '')
+          .replace(/[\u200B\u200C\u200D\uFEFF]/g, '');
       }
 
       function normalizeWordKey(word) {
@@ -1962,15 +1963,24 @@
 
         var searchInput = document.getElementById('search-input');
         if (searchInput) {
-          var searchTimer = 0;
-          searchInput.addEventListener('input', function (e) {
-            state.searchQuery = e.target.value;
+          // جستجو باید هم‌زمان با تایپ کار کند؛ در صفحه‌کلیدهای فارسی اندروید
+          // رویداد compositionend نیز برای ثبت آخرین نویسه دریافت می‌شود.
+          var applySearchValue = function (value) {
+            state.searchQuery = typeof value === 'string' ? value : '';
             state.currentPage = 1;
-            if (searchTimer) clearTimeout(searchTimer);
-            searchTimer = setTimeout(function () {
-              searchTimer = 0;
-              render();
-            }, 70);
+            render();
+          };
+          searchInput.setAttribute('autocapitalize', 'off');
+          searchInput.setAttribute('spellcheck', 'false');
+          searchInput.addEventListener('input', function (e) {
+            if (e && e.isComposing) return;
+            applySearchValue(e && e.target ? e.target.value : searchInput.value);
+          });
+          searchInput.addEventListener('search', function () {
+            applySearchValue(searchInput.value);
+          });
+          searchInput.addEventListener('compositionend', function (e) {
+            applySearchValue(e && e.target ? e.target.value : searchInput.value);
           });
         }
 
