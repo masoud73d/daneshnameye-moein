@@ -1043,8 +1043,8 @@
       var ZWNJ = '\u200c';
       var PAGE_SIZE = 60;
       var TARGET_LEXICON_SIZE = 1000000;
-      var INITIAL_BATCH_SIZE = 15000;
-      var CHUNK_BATCH_SIZE = 35000;
+      var INITIAL_BATCH_SIZE = 1200;
+      var CHUNK_BATCH_SIZE = 3000;
       var THEME_KEY = 'moeen_theme_mode_v1';
       var BOOKMARKS_KEY = 'moeen_bookmarked_ids_v1';
 
@@ -2586,26 +2586,31 @@
 
         var runChunk = function () {
           try {
+            // در هر نوبت فقط یک بسته ساخته می‌شود؛ بین بسته‌ها به رابط کاربری فرصت اجرا می‌دهیم.
             dictionaryBuilder.step(CHUNK_BATCH_SIZE);
-            render();
-            if (!dictionaryBuilder.isDone()) {
-              setTimeout(runChunk, 8);
+
+            var totalEl = document.getElementById('total-count-label');
+            if (totalEl) totalEl.textContent = toPersianDigits(DICTIONARY_WORDS.length);
+
+            if (dictionaryBuilder.isDone()) {
+              render();
+              return;
+            }
+
+            if (typeof window.requestIdleCallback === 'function') {
+              window.requestIdleCallback(runChunk, { timeout: 250 });
+            } else {
+              setTimeout(runChunk, 24);
             }
           } catch (err) {
-            // حفظ پایداری نمایش در صورت خطای گام گسترش
+            // در صورت خطا، رابط کاربری و واژه‌های بارگذاری‌شده حفظ می‌شوند.
           }
         };
 
-        try {
-          if (typeof window.requestAnimationFrame === 'function') {
-            window.requestAnimationFrame(function () {
-              setTimeout(runChunk, 10);
-            });
-          } else {
-            setTimeout(runChunk, 10);
-          }
-        } catch (e) {
-          setTimeout(runChunk, 10);
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(runChunk, { timeout: 250 });
+        } else {
+          setTimeout(runChunk, 40);
         }
       }
 
