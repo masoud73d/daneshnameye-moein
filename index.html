@@ -2175,8 +2175,8 @@
                 var results = [];
                 nodes.forEach(function(node) {
                   if (results.length >= 6) return;
-                  var link = node.querySelector('.result__a');
-                  var snippet = node.querySelector('.result__snippet');
+                  var link = node.querySelector('.result__a, .result-link');
+                  var snippet = node.querySelector('.result__snippet, .result-snippet');
                   if (!link) return;
                   var title = cleanText(link.textContent || '');
                   var description = cleanText(snippet ? snippet.textContent : '');
@@ -2186,14 +2186,14 @@
                     var redirected = parsed.searchParams.get('uddg');
                     href = redirected || parsed.href;
                   } catch (e) {}
-                  if (!title || !description || /duckduckgo\\.com/i.test(href)) return;
+                  if (!title || !description || /duckduckgo\.com/i.test(href)) return;
                   if (!results.some(function(item){return item.title === title;})) {
                     results.push({title:title,description:description});
                   }
                 });
                 if (results.length) {
                   var excerpt = results.map(function(item, index) {
-                    return (index + 1) + '. ' + item.title + '\\n' + item.description;
+                    return (index + 1) + '. ' + item.title + '\n' + item.description;
                   }).join('\\n\\n');
                   return Promise.resolve({
                     source:'جست‌وجوی مستقیم DuckDuckGo',
