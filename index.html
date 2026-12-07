@@ -2165,46 +2165,51 @@
         }
 
         function searchWebEngine(variant) {
-          var query = variant + ' معنی تعریف واژه';
-          var searchUrl = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(query);
-          return requestText(searchUrl, 14000).then(function(markdown) {
-            var text = String(markdown || ''), links = [], re = /\[([^\]]{3,180})\]\((https?:\/\/[^)\s]+)\)/g, match;
-            while ((match = re.exec(text)) && links.length < 8) {
-              var title = cleanText(match[1]), url = match[2].replace(/&amp;/g, '&');
-              if (!title || /duckduckgo\.com|duck\.co|google\.com|bing\.com|r\.jina\.ai/i.test(url)) continue;
-              if (/^(?:images|videos|news|maps)\b/i.test(title)) continue;
-              if (!links.some(function(x){return x.url===url;})) {
-                var nearby = text.slice(match.index + match[0].length, match.index + match[0].length + 700);
-                links.push({title:title,url:url,snippet:cleanText(nearby).slice(0,420)});
-              }
-            }
-            if (!links.length) {
-              var plain = cleanText(text);
-              if (plain.length < 40) return null;
-              return {source:'جست‌وجوی وب (DuckDuckGo از طریق Jina)',page:{title:variant,extract:plain.slice(0,1800)},note:'خروجی موتور جست‌وجو است؛ متن صفحهٔ اصلی در دسترس نبود.'};
-            }
-            function readPage(index) {
-              if (index >= Math.min(links.length, 3)) {
-                var first = links[0];
-                if (!first.snippet || first.snippet.length < 24) return null;
-                return {source:'جست‌وجوی وب (DuckDuckGo)',page:{title:first.title,extract:first.snippet},note:'این متن گزیدهٔ نتیجهٔ موتور جست‌وجو است؛ ممکن است تعریف کامل در صفحهٔ منبع باشد.'};
-              }
-              var item = links[index];
-              return requestText('https://r.jina.ai/' + item.url, 12000).then(function(pageText) {
-                var body = cleanText(pageText);
-                if (body.length >= 60) {
-                  var pos = body.toLowerCase().indexOf(String(variant).toLowerCase());
-                  var excerpt = pos >= 0 ? body.slice(Math.max(0,pos-180),pos+1800) : body.slice(0,1800);
-                  return {source:'جست‌وجوی وب (DuckDuckGo → ' + item.title + ')',page:{title:item.title,extract:excerpt},note:'متن صفحهٔ وب از نتیجهٔ جست‌وجو استخراج شد؛ متن الزاماً تعریف لغت‌نامه‌ای نیست.'};
+          // Native Android request avoids browser CORS when reading DuckDuckGo's HTML results.
+          if (window.AndroidApp && typeof window.AndroidApp.searchDuckDuckGoHtml === 'function') {
+            try {
+              var raw = window.AndroidApp.searchDuckDuckGoHtml(String(variant || '') + ' معنی تعریف واژه');
+              if (raw && raw.length > 100) {
+                var doc = new DOMParser().parseFromString(raw, 'text/html');
+                var nodes = Array.prototype.slice.call(doc.querySelectorAll('.result'));
+                var results = [];
+                nodes.forEach(function(node) {
+                  if (results.length >= 6) return;
+                  var link = node.querySelector('.result__a');
+                  var snippet = node.querySelector('.result__snippet');
+                  if (!link) return;
+                  var title = cleanText(link.textContent || '');
+                  var description = cleanText(snippet ? snippet.textContent : '');
+                  var href = link.getAttribute('href') || '';
+                  try {
+                    var parsed = new URL(href, 'https://html.duckduckgo.com');
+                    var redirected = parsed.searchParams.get('uddg');
+                    href = redirected || parsed.href;
+                  } catch (e) {}
+                  if (!title || !description || /duckduckgo\\.com/i.test(href)) return;
+                  if (!results.some(function(item){return item.title === title;})) {
+                    results.push({title:title,description:description});
+                  }
+                });
+                if (results.length) {
+                  var excerpt = results.map(function(item, index) {
+                    return (index + 1) + '. ' + item.title + '\\n' + item.description;
+                  }).join('\\n\\n');
+                  return Promise.resolve({
+                    source:'جست‌وجوی مستقیم DuckDuckGo',
+                    page:{title:'نتایج جست‌وجوی وب برای «' + variant + '»',extract:excerpt},
+                    note:'عنوان و خلاصهٔ نتایج واقعی وب نمایش داده شده‌اند؛ این متن‌ها لزوماً تعریف لغت‌نامه‌ای نیستند.'
+                  });
                 }
-                return readPage(index+1);
-              }).catch(function(){return readPage(index+1);});
+              }
+            } catch (error) {
+              // Continue to the independent dictionary and encyclopedia APIs.
             }
-            return readPage(0);
-          });
+          }
+          return Promise.resolve(null);
         }
 
-        function searchDuckDuckGo(variant) {
+            function searchDuckDuckGo(variant) {
           var params = new URLSearchParams({q:variant,format:'json',no_html:'1',skip_disambig:'1'});
           return requestJson('https://api.duckduckgo.com/?' + params.toString(), 7000).then(function(data) {
             var definition = cleanText(data.Definition || '');
