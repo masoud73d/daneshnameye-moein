@@ -2065,6 +2065,20 @@
             .replace(/\s+/g, ' ').trim();
         }
 
+        function requestText(url, timeoutMs) {
+          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timer = controller ? setTimeout(function(){ controller.abort(); }, timeoutMs || 12000) : null;
+          var options = { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store' };
+          if (controller) options.signal = controller.signal;
+          return fetch(url, options).then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.text();
+          }).catch(function(error) {
+            if (error && error.name === 'AbortError') throw new Error('مهلت جست‌وجوی وب تمام شد');
+            throw error;
+          }).finally(function(){ if (timer) clearTimeout(timer); });
+        }
+
         function queryVariants(word) {
           var base = normalizeArabicPersian(String(word || '').trim()).replace(/[\u064B-\u065F\u0670]/g, '');
           var compact = base.replace(/[\u200c\u200d\s]/g, '');
@@ -2150,6 +2164,46 @@
           });
         }
 
+        function searchWebEngine(variant) {
+          var query = variant + ' معنی تعریف واژه';
+          var searchUrl = 'https://r.jina.ai/http://html.duckduckgo.com/html/?q=' + encodeURIComponent(query);
+          return requestText(searchUrl, 14000).then(function(markdown) {
+            var text = String(markdown || ''), links = [], re = /\[([^\]]{3,180})\]\((https?:\/\/[^)\s]+)\)/g, match;
+            while ((match = re.exec(text)) && links.length < 8) {
+              var title = cleanText(match[1]), url = match[2].replace(/&amp;/g, '&');
+              if (!title || /duckduckgo\.com|duck\.co|google\.com|bing\.com|r\.jina\.ai/i.test(url)) continue;
+              if (/^(?:images|videos|news|maps)\b/i.test(title)) continue;
+              if (!links.some(function(x){return x.url===url;})) {
+                var nearby = text.slice(match.index + match[0].length, match.index + match[0].length + 700);
+                links.push({title:title,url:url,snippet:cleanText(nearby).slice(0,420)});
+              }
+            }
+            if (!links.length) {
+              var plain = cleanText(text);
+              if (plain.length < 40) return null;
+              return {source:'جست‌وجوی وب (DuckDuckGo از طریق Jina)',page:{title:variant,extract:plain.slice(0,1800)},note:'خروجی موتور جست‌وجو است؛ متن صفحهٔ اصلی در دسترس نبود.'};
+            }
+            function readPage(index) {
+              if (index >= Math.min(links.length, 3)) {
+                var first = links[0];
+                if (!first.snippet || first.snippet.length < 24) return null;
+                return {source:'جست‌وجوی وب (DuckDuckGo)',page:{title:first.title,extract:first.snippet},note:'این متن گزیدهٔ نتیجهٔ موتور جست‌وجو است؛ ممکن است تعریف کامل در صفحهٔ منبع باشد.'};
+              }
+              var item = links[index];
+              return requestText('https://r.jina.ai/' + item.url, 12000).then(function(pageText) {
+                var body = cleanText(pageText);
+                if (body.length >= 60) {
+                  var pos = body.toLowerCase().indexOf(String(variant).toLowerCase());
+                  var excerpt = pos >= 0 ? body.slice(Math.max(0,pos-180),pos+1800) : body.slice(0,1800);
+                  return {source:'جست‌وجوی وب (DuckDuckGo → ' + item.title + ')',page:{title:item.title,extract:excerpt},note:'متن صفحهٔ وب از نتیجهٔ جست‌وجو استخراج شد؛ متن الزاماً تعریف لغت‌نامه‌ای نیست.'};
+                }
+                return readPage(index+1);
+              }).catch(function(){return readPage(index+1);});
+            }
+            return readPage(0);
+          });
+        }
+
         function searchDuckDuckGo(variant) {
           var params = new URLSearchParams({q:variant,format:'json',no_html:'1',skip_disambig:'1'});
           return requestJson('https://api.duckduckgo.com/?' + params.toString(), 7000).then(function(data) {
@@ -2181,6 +2235,7 @@
           });
         });
         variants.forEach(function(variant) {
+          attempts.push(function(){return searchWebEngine(variant);});
           attempts.push(function(){return searchDuckDuckGo(variant);});
           attempts.push(function(){return searchWikidata(variant);});
         });
