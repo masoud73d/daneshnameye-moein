@@ -2017,8 +2017,8 @@
       }
 
       function renderWordCheckSuggestions(items, input) {
-        if (!items.length) return '';
-        var html = '<div class="word-check-meta">شکل‌های نزدیک در فرهنگ معین (پیشنهاد احتمالی، نه اصلاح قطعی):</div><div class="word-check-suggestions">';
+        if (!items.length) return '<div class="word-check-meta">املای قطعیِ متفاوت از ورودی پیدا نشد؛ برای جلوگیری از اصلاح اشتباه، شکل ورودی بدون تغییر حفظ شده است.</div>';
+        var html = '<div class="word-check-meta">املای پیشنهادی بر اساس نزدیک‌ترین مدخل‌های فرهنگ معین؛ برای اصلاح، روی شکل درست بزن:</div><div class="word-check-suggestions">';
         for (var i = 0; i < items.length; i++) {
           html += '<button type="button" class="word-check-suggestion" data-word-check-suggestion="' + escapeHtml(items[i].entry.word) + '">' + escapeHtml(items[i].entry.word) + '</button>';
         }
@@ -2264,9 +2264,17 @@
           return current().then(function(result) {
             if (!result) return tryNext();
             var isLexicon = result.source.indexOf('ویکی‌واژه') >= 0 || result.source.indexOf('DuckDuckGo') >= 0;
+            var onlineTitle = String(result.page.title || '').trim();
+            var localCorrection = suggestions.length ? suggestions[0].entry.word : '';
+            var onlineCorrection = onlineTitle && normalizeWordKey(onlineTitle) !== normalizeWordKey(q) && wordCheckDistance(normalizeWordKey(onlineTitle), normalizeWordKey(q)) <= 2 ? onlineTitle : '';
+            var correctedSpelling = localCorrection || onlineCorrection;
+            var spellingHtml = correctedSpelling
+              ? '<div class="word-check-meta">املای پیشنهادی: <strong>' + escapeHtml(correctedSpelling) + '</strong> — برای بررسی همین شکل، روی آن بزن.</div>'
+              : '<div class="word-check-meta">املای دقیقِ متفاوت از ورودی در منابع بررسی‌شده تأیید نشد؛ شکل ورودی خودکار تغییر داده نمی‌شود.</div>';
             showWordCheckResult(
               '<div class="word-check-status">نتیجهٔ جست‌وجوی آنلاین</div>' +
-              '<div class="word-check-correct">' + escapeHtml(result.page.title || q) + '</div>' +
+              '<div class="word-check-correct">' + escapeHtml(onlineTitle || q) + '</div>' +
+              spellingHtml +
               '<div class="word-check-definition">' + escapeHtml(result.page.extract.slice(0,5000)) + '</div>' +
               renderWordCheckSuggestions(suggestions, query) +
               '<div class="word-check-meta">منبع: ' + escapeHtml(result.source) + '؛ نتیجه در همین صفحه نمایش داده شد.</div>' +
