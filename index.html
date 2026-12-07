@@ -2087,10 +2087,11 @@
             .replace(/<\/?[^>]+>/g, ' ').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
         }
 
-        function searchWiki(source, variant) {
+        function searchWiki(source, variant, fuzzy) {
+          var searchExpression = fuzzy ? (variant + '~') : variant;
           var params = new URLSearchParams({
-            action: 'query', list: 'search', srsearch: variant,
-            srnamespace: '0', srlimit: '6', srprop: 'snippet',
+            action: 'query', list: 'search', srsearch: searchExpression,
+            srnamespace: '0', srlimit: '8', srprop: 'snippet',
             format: 'json', origin: '*'
           });
           return requestJson(source.url + '?' + params.toString()).then(function(data) {
@@ -2126,7 +2127,25 @@
                 ranked.push({score:score,page:{title:page.title,extract:extract}});
               });
               ranked.sort(function(a,b){return b.score-a.score;});
-              return ranked.length ? {source:source.name,page:ranked[0].page,alternatives:chosen.filter(function(h){return h.title!==ranked[0].page.title;}).slice(0,3)} : null;
+              if (ranked.length) {
+                return {source:source.name,page:ranked[0].page,alternatives:chosen.filter(function(h){return h.title!==ranked[0].page.title;}).slice(0,3)};
+              }
+              // بعضی مدخل‌های ویکی‌واژه در API خلاصهٔ extract ندارند؛
+              // در این حالت متن واقعی نتیجهٔ جست‌وجو را به‌عنوان گزیده نشان بده.
+              var snippets = chosen.map(function(hit) {
+                return {title:hit.title, text:cleanText(hit.snippet || '')};
+              }).filter(function(hit){return hit.text.length >= 24;});
+              if (snippets.length) {
+                snippets.sort(function(a,b) {
+                  var an=a.title.replace(/[\\u200c\\u200d\\s]/g,'');
+                  var bn=b.title.replace(/[\\u200c\\u200d\\s]/g,'');
+                  var as=an===queryNorm?3:(an.indexOf(queryNorm)>=0||queryNorm.indexOf(an)>=0?2:1);
+                  var bs=bn===queryNorm?3:(bn.indexOf(queryNorm)>=0||queryNorm.indexOf(bn)>=0?2:1);
+                  return bs-as;
+                });
+                return {source:source.name,page:{title:snippets[0].title,extract:snippets[0].text},note:'این متن گزیدهٔ نتیجهٔ جست‌وجو است؛ برای مدخل کامل ممکن است اطلاعات بیشتری وجود داشته باشد.'};
+              }
+              return null;
             });
           });
         }
@@ -2156,7 +2175,10 @@
         var variants = queryVariants(normalized);
         var attempts = [];
         sources.forEach(function(source) {
-          variants.forEach(function(variant) { attempts.push(function(){return searchWiki(source,variant);}); });
+          variants.forEach(function(variant) {
+            attempts.push(function(){return searchWiki(source,variant,false);});
+            attempts.push(function(){return searchWiki(source,variant,true);});
+          });
         });
         variants.forEach(function(variant) {
           attempts.push(function(){return searchDuckDuckGo(variant);});
@@ -2167,7 +2189,7 @@
         var errors = [];
         function tryNext() {
           if (cursor >= attempts.length) {
-            var errorText = errors.length ? 'منابعی که پاسخ ندادند: ' + errors.slice(0,4).join('، ') : 'منابع پاسخ‌گو مدخل مناسبی نداشتند.';
+            var errorText = errors.length ? 'خطاهای ثبت‌شده هنگام اتصال: ' + errors.slice(0,4).join('، ') : 'اتصال به APIها برقرار شد، اما جست‌وجوی عنوان و جست‌وجوی تقریبی نیز مدخل متنی برنگرداند.';
             showWordCheckResult(
               '<div class="word-check-status">جست‌وجوی چندمنبعی انجام شد؛ مدخل قابل اتکایی پیدا نشد.</div>' +
               '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
