@@ -900,6 +900,40 @@
     .word-check-loading { color:var(--text-soft); font-size:.88rem; }
     @media(max-width:520px) { .word-check-form { flex-direction:column; } .word-check-submit { min-height:44px; } }
 
+  
+    /* اصلاح چیدمان هدر در نمایشگرهای باریک */
+    @media (max-width: 700px) {
+      .header-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        min-width: 0;
+      }
+      .brand-link {
+        align-self: flex-end;
+        max-width: 100%;
+      }
+      .header-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+      }
+      .header-actions .btn-top {
+        min-width: 0;
+        min-height: 48px;
+        justify-content: center;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        padding: 8px 6px;
+        line-height: 1.45;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -2195,7 +2229,7 @@
                 if (results.length) {
                   var excerpt = results.map(function(item, index) {
                     return (index + 1) + '. ' + item.title + '\n' + item.description;
-                  }).join('\\n\\n');
+                  }).join('\n\n');
                   return Promise.resolve({
                     source:'جست‌وجوی مستقیم DuckDuckGo',
                     page:{title:'نتایج جست‌وجوی وب برای «' + variant + '»',extract:excerpt},
@@ -2273,7 +2307,7 @@
               : '<div class="word-check-meta">املای دقیقِ متفاوت از ورودی در منابع بررسی‌شده تأیید نشد؛ شکل ورودی خودکار تغییر داده نمی‌شود.</div>';
             showWordCheckResult(
               '<div class="word-check-status">نتیجهٔ جست‌وجوی آنلاین</div>' +
-              '<div class="word-check-correct">' + escapeHtml(onlineTitle || q) + '</div>' +
+              (onlineTitle && !/^نتایج جست[‌]?وجوی وب برای/.test(onlineTitle) ? '<div class="word-check-correct">' + escapeHtml(onlineTitle) + '</div>' : '') +
               spellingHtml +
               '<div class="word-check-definition">' + escapeHtml(result.page.extract.slice(0,5000)) + '</div>' +
               renderWordCheckSuggestions(suggestions, query) +
