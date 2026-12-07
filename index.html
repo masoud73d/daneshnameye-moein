@@ -2044,12 +2044,32 @@
           { name: 'ویکی‌واژهٔ انگلیسی', url: 'https://en.wiktionary.org/w/api.php' }
         ];
 
+        function fetchOnlineResource(url, options) {
+          var requestOptions = Object.assign({}, options || {}, { credentials: 'omit' });
+          // ابتدا از واسطهٔ CORS برای دریافت محتوای عمومی استفاده می‌کنیم؛
+          // اگر واسطه در دسترس نبود، اتصال مستقیم هم امتحان می‌شود.
+          var proxyUrl = 'https://proxy.cors.dev/' + url;
+          return fetch(proxyUrl, requestOptions).then(function(response) {
+            if (!response.ok) throw new Error('واسطهٔ آنلاین: HTTP ' + response.status);
+            return response;
+          }).catch(function(proxyError) {
+            return fetch(url, requestOptions).then(function(response) {
+              if (!response.ok) throw new Error('اتصال مستقیم: HTTP ' + response.status);
+              return response;
+            }).catch(function(directError) {
+              var proxyMessage = proxyError && proxyError.message ? proxyError.message : 'خطای واسطه';
+              var directMessage = directError && directError.message ? directError.message : 'خطای اتصال مستقیم';
+              throw new Error('واسطه: ' + proxyMessage + '؛ اتصال مستقیم: ' + directMessage);
+            });
+          });
+        }
+
         function searchSource(source) {
           var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
           var timeout = controller ? setTimeout(function(){ controller.abort(); }, 15000) : null;
           if (source.type === 'abadis') {
             var abadisUrl = source.url + encodeURIComponent(q).replace(/%20/g, '-') + '/';
-            return fetch(abadisUrl, {
+            return fetchOnlineResource(abadisUrl, {
               method: 'GET',
               mode: 'cors',
               credentials: 'omit',
@@ -2103,7 +2123,7 @@
             format: 'json',
             origin: '*'
           });
-          return fetch(source.url + '?' + params.toString(), {
+          return fetchOnlineResource(source.url + '?' + params.toString(), {
             method: 'GET',
             mode: 'cors',
             credentials: 'omit',
