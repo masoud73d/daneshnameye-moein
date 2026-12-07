@@ -2034,199 +2034,175 @@
 
       function lookupOnlineWord(query, suggestions) {
         var q = String(query || '').trim().replace(/[\u064B-\u065F\u0670]/g, '').replace(/[\u064A]/g, '\u06CC').replace(/[\u0643]/g, '\u06A9').replace(/\s+/g, ' ');
-        showWordCheckResult('<div class="word-check-loading">واژه در معین پیدا نشد؛ در حال جست‌وجو در آبادیس و چند منبع آنلاین...</div>' + renderWordCheckSuggestions(suggestions, query));
+        showWordCheckResult('<div class="word-check-loading">واژه در معین پیدا نشد؛ در حال جست‌وجوی چندمرحله‌ای در فرهنگ‌های آنلاین...</div>' + renderWordCheckSuggestions(suggestions, query));
 
-        // جست‌وجوی خودکار در آبادیس و سپس منابع ویکی‌مدیا؛ نتیجه در همین صفحه نمایش داده می‌شود.
+        // فقط APIهای رسمی و دارای پشتیبانی CORS؛ بدون پراکسی عمومی ناپایدار.
         var sources = [
-          { name: 'آبادیس', type: 'abadis', url: 'https://abadis.ir/fatofa/' },
-          { name: 'ویکی‌واژهٔ فارسی', url: 'https://fa.wiktionary.org/w/api.php' },
-          { name: 'ویکی‌پدیای فارسی', url: 'https://fa.wikipedia.org/w/api.php' },
-          { name: 'ویکی‌واژهٔ انگلیسی', url: 'https://en.wiktionary.org/w/api.php' }
+          { name: 'ویکی‌واژهٔ فارسی', url: 'https://fa.wiktionary.org/w/api.php', dictionary: true },
+          { name: 'ویکی‌واژهٔ انگلیسی', url: 'https://en.wiktionary.org/w/api.php', dictionary: true },
+          { name: 'ویکی‌پدیای فارسی', url: 'https://fa.wikipedia.org/w/api.php', dictionary: false }
         ];
 
-        function fetchOnlineResource(url, options) {
-          var requestOptions = Object.assign({}, options || {}, { credentials: 'omit' });
-          // هر مسیر مهلت مستقل دارد؛ یک AbortController مشترک همهٔ جست‌وجو را قطع نمی‌کند.
-          delete requestOptions.signal;
-          var proxyUrls = [
-            'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
-            'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url)
-          ];
-          function requestWithTimeout(targetUrl) {
-            var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            var timer = controller ? setTimeout(function(){ controller.abort(); }, 9000) : null;
-            var opts = Object.assign({}, requestOptions);
-            if (controller) opts.signal = controller.signal;
-            return fetch(targetUrl, opts).then(function(response) {
-              if (!response.ok) throw new Error('HTTP ' + response.status);
-              return response;
-            }).catch(function(error) {
-              if (error && error.name === 'AbortError') throw new Error('مهلت این مسیر تمام شد (۹ ثانیه)');
-              throw error;
-            }).finally(function(){ if (timer) clearTimeout(timer); });
-          }
-          function tryProxy(index, lastError) {
-            if (index >= proxyUrls.length) {
-              return requestWithTimeout(url).catch(function(directError) {
-                var proxyMessage = lastError && lastError.message ? lastError.message : 'واسطه‌ها پاسخ ندادند';
-                var directMessage = directError && directError.message ? directError.message : 'خطای اتصال مستقیم';
-                throw new Error('واسطه‌ها: ' + proxyMessage + '؛ اتصال مستقیم: ' + directMessage);
-              });
-            }
-            return requestWithTimeout(proxyUrls[index]).catch(function(error) {
-              return tryProxy(index + 1, error);
-            });
-          }
-          return tryProxy(0, null);
+        function cleanText(value) {
+          return String(value || '')
+            .replace(/<[^>]*>/g, ' ')
+            .replace(/&nbsp;/g, ' ')
+            .replace(/&amp;/g, '&')
+            .replace(/&#160;/g, ' ')
+            .replace(/&#39;/g, "'")
+            .replace(/&quot;/g, '"')
+            .replace(/\s+/g, ' ')
+            .trim();
         }
 
-        function searchAbadisWeb(query) {
-          // جست‌وجوی وب برای پیدا کردن املای درست یا صفحهٔ نزدیک در آبادیس.
-          var searchUrl = 'https://html.duckduckgo.com/html/?q=' +
-            encodeURIComponent(query + ' site:abadis.ir/fatofa/');
-          return fetchOnlineResource(searchUrl, {
-            method: 'GET', mode: 'cors', credentials: 'omit'
-          }).then(function(response) { return response.text(); }).then(function(markup) {
-            var parsed = new DOMParser().parseFromString(markup, 'text/html');
-            var anchors = Array.prototype.slice.call(parsed.querySelectorAll('a.result__a, a[href*="abadis.ir/fatofa/"]'));
-            for (var i = 0; i < anchors.length; i++) {
-              var href = anchors[i].getAttribute('href') || '';
-              try {
-                if (href.indexOf('uddg=') >= 0) href = new URL(href, 'https://duckduckgo.com').searchParams.get('uddg') || href;
-                href = new URL(href, 'https://abadis.ir').href;
-              } catch (e) { continue; }
-              if (!/^https?:\/\/abadis\.ir\/fatofa\//i.test(href)) continue;
-              var title = String(anchors[i].textContent || '').replace(/\s+/g, ' ').trim();
-              var resultNode = anchors[i].closest('.result') || anchors[i].parentElement;
-              var snippetNode = resultNode ? resultNode.querySelector('.result__snippet') : null;
-              var snippet = String(snippetNode ? snippetNode.textContent : '').replace(/\s+/g, ' ').trim();
-              if (title || snippet) return {
-                source: 'آبادیس (جست‌وجوی وب)',
-                page: { title: title || query, extract: snippet || 'صفحهٔ مرتبط آبادیس پیدا شد؛ برای جزئیات بیشتر عنوان را بررسی کنید.' },
-                alternatives: []
-              };
-            }
-            return null;
+        function requestJson(url) {
+          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timer = controller ? setTimeout(function(){ controller.abort(); }, 11000) : null;
+          var options = { method: 'GET', mode: 'cors', credentials: 'omit' };
+          if (controller) options.signal = controller.signal;
+          return fetch(url, options).then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+          }).catch(function(error) {
+            if (error && error.name === 'AbortError') throw new Error('مهلت پاسخ منبع تمام شد');
+            throw error;
+          }).finally(function(){ if (timer) clearTimeout(timer); });
+        }
+
+        function queryVariants(word) {
+          var base = String(word || '').trim();
+          var compact = base.replace(/[\u200c\u200d]/g, '');
+          var variants = [base, compact];
+          if (base.indexOf('ي') >= 0 || base.indexOf('ك') >= 0) {
+            variants.push(base.replace(/ي/g, 'ی').replace(/ك/g, 'ک'));
+          }
+          return variants.filter(function(item, index, all) {
+            return item && all.indexOf(item) === index;
           });
         }
 
-        function searchSource(source) {
-          if (source.type === 'abadis') {
-            var abadisUrl = source.url + encodeURIComponent(q).replace(/%20/g, '-') + '/';
-            return fetchOnlineResource(abadisUrl, {
-              method: 'GET',
-              mode: 'cors',
-              credentials: 'omit'
-            }).then(function(response) {
-              if (!response.ok) throw new Error('آبادیس: HTTP ' + response.status);
-              return response.text();
-            }).then(function(markup) {
-              var parsed = new DOMParser().parseFromString(markup, 'text/html');
-              var pageTitle = String(parsed.querySelector('h1') ? parsed.querySelector('h1').textContent : '').trim();
-              var documentTitle = String(parsed.title || '');
-              if (!pageTitle || !/معنی در دیکشنری آبادیس/i.test(documentTitle)) return null;
-              var sections = [];
-              var headings = parsed.querySelectorAll('h2, h3');
-              headings.forEach(function(heading) {
-                var headingText = String(heading.textContent || '').trim();
-                if (!headingText || /پیشنهاد کاربران|نظرات|دیدگاه|کامنت|comments?/i.test(headingText)) return;
-                var parts = [];
-                var node = heading.nextElementSibling;
-                while (node && !/^(H1|H2|H3)$/.test(node.tagName)) {
-                  var part = String(node.textContent || '').replace(/\s+/g, ' ').trim();
-                  if (part) parts.push(part);
-                  node = node.nextElementSibling;
-                }
-                if (parts.length) sections.push(headingText + ': ' + parts.join(' '));
-              });
-              var extract = sections.join('\n\n');
-              if (!extract) {
-                var main = parsed.querySelector('main, article, .content, #content') || parsed.body;
-                extract = String(main ? main.textContent : '').replace(/\s+/g, ' ').trim();
-              }
-              extract = extract.replace(/دیکشنری آنلاین آبادیس[\s\S]*?©\s*2006-\d{4}\s*abadis\.ir/g, '').trim();
-              return extract ? {
-                source: source.name,
-                page: { title: pageTitle, extract: extract.slice(0, 6500) },
-                alternatives: []
-              } : null;
-            }).catch(function() {
-              return null;
-            }).then(function(result) {
-              if (result) return result;
-              // جست‌وجوی وب مستقل است و با پایان مهلت درخواست مستقیم لغو نمی‌شود.
-              return searchAbadisWeb(q);
-            });
-          }
+        function parseWikiContent(content) {
+          var text = String(content || '');
+          text = text.replace(/<!--[\s\S]*?-->/g, ' ')
+            .replace(/<ref\b[^>]*>[\s\S]*?<\/ref>/gi, ' ')
+            .replace(/<ref\b[^>]*\/>/gi, ' ')
+            .replace(/\{\{[^{}]*\}\}/g, ' ')
+            .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+            .replace(/\[\[([^\]]+)\]\]/g, '$1')
+            .replace(/\[(https?:\/\/\S+)\s+([^\]]+)\]/g, '$2')
+            .replace(/https?:\/\/\S+/g, ' ')
+            .replace(/^={2,6}\s*(.*?)\s*={2,6}\s*$/gm, '\n$1: ')
+            .replace(/'{2,5}/g, '')
+            .replace(/^\*+\s*/gm, ' • ')
+            .replace(/^#+\s*/gm, '')
+            .replace(/<\/?[^>]+>/g, ' ')
+            .replace(/\|/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          return text;
+        }
 
-          var params = new URLSearchParams({
+        function searchOneSource(source, variant) {
+          var searchParams = new URLSearchParams({
             action: 'query',
-            generator: 'search',
-            gsrsearch: q,
-            gsrnamespace: '0',
-            gsrlimit: '5',
-            prop: 'extracts',
-            exintro: '1',
-            explaintext: '1',
-            redirects: '1',
+            list: 'search',
+            srsearch: variant + '~',
+            srnamespace: '0',
+            srlimit: '6',
+            srprop: 'snippet',
             format: 'json',
             origin: '*'
           });
-          return fetchOnlineResource(source.url + '?' + params.toString(), {
-            method: 'GET',
-            mode: 'cors',
-            credentials: 'omit'
-          }).then(function(response) {
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            return response.json();
-          }).then(function(data) {
-            var pages = data && data.query && data.query.pages ? Object.keys(data.query.pages).map(function(id){ return data.query.pages[id]; }) : [];
-            pages = pages.filter(function(page){ return page && !page.missing && (page.extract || page.title); });
-            pages.sort(function(a,b) {
-              var aa = String(a.title || '').trim() === q ? 0 : 1;
-              var bb = String(b.title || '').trim() === q ? 0 : 1;
-              return aa - bb;
+          var searchUrl = source.url + '?' + searchParams.toString();
+          return requestJson(searchUrl).then(function(data) {
+            var hits = data && data.query && data.query.search ? data.query.search : [];
+            if (!hits.length) return null;
+            var exact = hits.find(function(hit) {
+              return String(hit.title || '').replace(/\s+/g, '') === variant.replace(/\s+/g, '');
             });
-            return pages.length ? { source: source.name, page: pages[0], alternatives: pages.slice(1,4) } : null;
+            var ordered = hits.slice().sort(function(a, b) {
+              if (a === exact) return -1;
+              if (b === exact) return 1;
+              return 0;
+            });
+            var titles = ordered.slice(0, 5).map(function(hit){ return hit.title; }).filter(Boolean);
+            if (!titles.length) return null;
+            var detailParams = new URLSearchParams({
+              action: 'query',
+              prop: 'extracts|revisions',
+              titles: titles.join('|'),
+              exintro: '1',
+              explaintext: '1',
+              exsectionformat: 'plain',
+              rvprop: 'content',
+              rvslots: 'main',
+              format: 'json',
+              origin: '*'
+            });
+            return requestJson(source.url + '?' + detailParams.toString()).then(function(detail) {
+              var pages = detail && detail.query && detail.query.pages ? Object.keys(detail.query.pages).map(function(id){ return detail.query.pages[id]; }) : [];
+              var best = null;
+              pages.forEach(function(page) {
+                if (!page || page.missing) return;
+                var extract = cleanText(page.extract || '');
+                var revision = page.revisions && page.revisions[0];
+                var content = revision && revision.slots && revision.slots.main ? (revision.slots.main.content || revision.slots.main['*']) : (revision ? revision['*'] : '');
+                if (!extract && content) extract = parseWikiContent(content);
+                if (!extract || extract.length < 12) return;
+                var titleNorm = String(page.title || '').replace(/[\u200c\u200d\s]/g, '');
+                var queryNorm = variant.replace(/[\u200c\u200d\s]/g, '');
+                var score = titleNorm === queryNorm ? 100 : (titleNorm.indexOf(queryNorm) === 0 || queryNorm.indexOf(titleNorm) === 0 ? 70 : 40);
+                if (source.dictionary) score += 25;
+                if (!best || score > best.score) best = { score: score, page: { title: page.title, extract: extract } };
+              });
+              if (!best) return null;
+              return { source: source.name, page: best.page, alternatives: ordered.filter(function(hit){ return hit.title !== best.page.title; }).slice(0, 3) };
+            });
           });
         }
 
+        var attempts = [];
+        sources.forEach(function(source) {
+          queryVariants(q).forEach(function(variant) {
+            attempts.push({ source: source, variant: variant });
+          });
+        });
+
         var lastErrorMessage = '';
-        function trySource(index, lastError) {
-          if (index >= sources.length) {
+        var cursor = 0;
+        function tryNext() {
+          if (cursor >= attempts.length) {
             showWordCheckResult(
-              '<div class="word-check-status">در منابع آنلاینِ قابل‌دسترسی مدخل مناسبی پیدا نشد.</div>' +
+              '<div class="word-check-status">جست‌وجوی چندمنبعی انجام شد، اما مدخل قابل اتکایی دریافت نشد.</div>' +
               '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
-              '<div class="word-check-definition">جست‌وجوی خودکار در آبادیس، ویکی‌واژهٔ فارسی، ویکی‌پدیای فارسی و ویکی‌واژهٔ انگلیسی انجام شد؛ اما نتیجهٔ قابل اتکایی برنگشت. معنی حدسی نمایش داده نمی‌شود.</div>' +
+              '<div class="word-check-definition">این نسخه از API رسمی ویکی‌واژهٔ فارسی، ویکی‌واژهٔ انگلیسی و ویکی‌پدیای فارسی استفاده می‌کند و شکل‌های نوشتاری نزدیک را هم بررسی می‌کند. اگر این منابع از شبکه در دسترس نباشند یا مدخل نداشته باشند، معنی حدسی نمایش داده نمی‌شود.</div>' +
               renderWordCheckSuggestions(suggestions, query) +
-              '<div class="word-check-meta">' + (lastError ? 'برخی منابع به‌دلیل محدودیت اتصال پاسخ ندادند.' : 'همهٔ منابع پاسخ دادند، اما مدخل مرتبطی نداشتند.') + (lastErrorMessage ? ' جزئیات خطا: ' + escapeHtml(lastErrorMessage) : '') + '</div>'
+              '<div class="word-check-meta">' + (lastErrorMessage ? 'خطای دسترسی به بعضی منابع: ' + escapeHtml(lastErrorMessage) : 'در منابع پاسخ‌گو مدخل مناسبی پیدا نشد.') + '</div>'
             );
             return Promise.resolve(null);
           }
-          return searchSource(sources[index]).then(function(result) {
-            if (!result) return trySource(index + 1, lastError);
-            var page = result.page;
-            var extract = String(page.extract || '').trim();
-            var alternatives = result.alternatives.length
-              ? '<div class="word-check-meta">مدخل‌های مرتبط دیگر: ' + result.alternatives.map(function(item){ return escapeHtml(item.title || ''); }).join('، ') + '</div>'
-              : '';
-            showWordCheckResult(
-              '<div class="word-check-status">نتیجهٔ جست‌وجوی آنلاین از ' + escapeHtml(result.source) + '</div>' +
-              '<div class="word-check-correct">' + escapeHtml(page.title || q) + '</div>' +
-              '<div class="word-check-definition">' + (extract ? escapeHtml(extract.slice(0, 5000)) : 'عنوان مرتبط پیدا شد، اما این منبع توضیح متنی برای آن برنگرداند.') + '</div>' +
-              renderWordCheckSuggestions(suggestions, query) +
-              '<div class="word-check-meta">منبع: ' + escapeHtml(result.source) + '؛ نتیجه داخل همین صفحه دریافت و نمایش داده شد.</div>' +
-              '<div class="word-check-meta">توجه: اگر نتیجه دانشنامه‌ای باشد، ممکن است توضیح موضوع باشد نه معنی لغت‌نامه‌ای.</div>' +
-              alternatives
-            );
+          var attempt = attempts[cursor++];
+          return searchOneSource(attempt.source, attempt.variant).then(function(result) {
+            if (result) {
+              var page = result.page;
+              var note = attempt.source.dictionary ? 'منبع لغت‌نامه‌ای' : 'منبع دانشنامه‌ای';
+              showWordCheckResult(
+                '<div class="word-check-status">نتیجهٔ جست‌وجوی آنلاین · ' + note + '</div>' +
+                '<div class="word-check-correct">' + escapeHtml(page.title || q) + '</div>' +
+                '<div class="word-check-definition">' + escapeHtml(page.extract.slice(0, 5000)) + '</div>' +
+                renderWordCheckSuggestions(suggestions, query) +
+                '<div class="word-check-meta">منبع: ' + escapeHtml(result.source) + '؛ نتیجه در همین صفحه نمایش داده شد.</div>' +
+                '<div class="word-check-meta">اگر عنوان با واژهٔ واردشده متفاوت است، نتیجهٔ نزدیک است و اصلاح قطعی املای واژه محسوب نمی‌شود.</div>'
+              );
+              return result;
+            }
+            return tryNext();
           }).catch(function(error) {
-            lastErrorMessage = error && error.name === 'AbortError'
-              ? 'زمان انتظار برای پاسخ منبع تمام شد.'
-              : (error && error.message ? String(error.message) : 'خطای شبکه یا دسترسی به منبع');
-            return trySource(index + 1, true);
+            lastErrorMessage = error && error.message ? String(error.message) : 'خطای شبکه';
+            return tryNext();
           });
         }
-        return trySource(0, false);
+        return tryNext();
       }
 
       function checkWord(query) {
