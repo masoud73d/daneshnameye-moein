@@ -2306,11 +2306,11 @@
               ? '<div class="word-check-meta">املای پیشنهادی: <strong>' + escapeHtml(correctedSpelling) + '</strong> — برای بررسی همین شکل، روی آن بزن.</div>'
               : '<div class="word-check-meta">املای دقیقِ متفاوت از ورودی در منابع بررسی‌شده تأیید نشد؛ شکل ورودی خودکار تغییر داده نمی‌شود.</div>';
             showWordCheckResult(
+              renderWordCheckSuggestions(suggestions, query) +
+              spellingHtml +
               '<div class="word-check-status">نتیجهٔ جست‌وجوی آنلاین</div>' +
               (onlineTitle && !/^نتایج جست[‌]?وجوی وب برای/.test(onlineTitle) ? '<div class="word-check-correct">' + escapeHtml(onlineTitle) + '</div>' : '') +
-              spellingHtml +
               '<div class="word-check-definition">' + escapeHtml(result.page.extract.slice(0,5000)) + '</div>' +
-              renderWordCheckSuggestions(suggestions, query) +
               '<div class="word-check-meta">منبع: ' + escapeHtml(result.source) + '؛ نتیجه در همین صفحه نمایش داده شد.</div>' +
               (result.note ? '<div class="word-check-meta">' + escapeHtml(result.note) + '</div>' : '') +
               '<div class="word-check-meta">' + (isLexicon ? 'نتیجه از منبع لغت‌نامه‌ای یا پاسخ تعریفی است.' : 'این نتیجه دانشنامه‌ای است و ممکن است معنی لغوی دقیق نباشد.') + '</div>'
