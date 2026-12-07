@@ -2033,51 +2033,85 @@
       }
 
       function lookupOnlineWord(query, suggestions) {
-        var box = document.getElementById('word-check-result');
-        var q = query.trim();
-        showWordCheckResult('<div class="word-check-loading">واژه در معین پیدا نشد؛ در حال جست‌وجو در واژه‌نامهٔ ویکی‌واژه...</div>' + renderWordCheckSuggestions(suggestions, query));
-        var apiUrl = 'https://fa.wiktionary.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(q) + '&srnamespace=0&srlimit=5&format=json&origin=*';
-        fetch(apiUrl).then(function(response) {
-          if (!response.ok) throw new Error('network');
-          return response.json();
-        }).then(function(data) {
-          var results = data && data.query && Array.isArray(data.query.search) ? data.query.search : [];
-          if (!results.length) {
+        var q = String(query || '').trim().replace(/[\\u064B-\\u065F\\u0670]/g, '').replace(/[\\u064A]/g, '\\u06CC').replace(/[\\u0643]/g, '\\u06A9').replace(/\\s+/g, ' ');
+        showWordCheckResult('<div class="word-check-loading">واژه در معین پیدا نشد؛ در حال جست‌وجو در چند منبع آنلاین...</div>' + renderWordCheckSuggestions(suggestions, query));
+
+        // جست‌وجوی عمومی: ابتدا ویکی‌واژه، سپس دانشنامهٔ ویکی‌پدیای فارسی.
+        // نتایج و خلاصهٔ مدخل در یک درخواست API گرفته می‌شوند تا مرحلهٔ دومِ دریافت گیر نکند.
+        var sources = [
+          { name: 'ویکی‌واژهٔ فارسی', url: 'https://fa.wiktionary.org/w/api.php' },
+          { name: 'ویکی‌پدیای فارسی', url: 'https://fa.wikipedia.org/w/api.php' },
+          { name: 'ویکی‌واژهٔ انگلیسی', url: 'https://en.wiktionary.org/w/api.php' }
+        ];
+
+        function searchSource(source) {
+          var params = new URLSearchParams({
+            action: 'query',
+            generator: 'search',
+            gsrsearch: q,
+            gsrnamespace: '0',
+            gsrlimit: '5',
+            prop: 'extracts',
+            exintro: '1',
+            explaintext: '1',
+            redirects: '1',
+            format: 'json',
+            origin: '*'
+          });
+          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timeout = controller ? setTimeout(function(){ controller.abort(); }, 12000) : null;
+          return fetch(source.url + '?' + params.toString(), {
+            method: 'GET',
+            mode: 'cors',
+            credentials: 'omit',
+            signal: controller ? controller.signal : undefined
+          }).then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+          }).then(function(data) {
+            var pages = data && data.query && data.query.pages ? Object.keys(data.query.pages).map(function(id){ return data.query.pages[id]; }) : [];
+            pages = pages.filter(function(page){ return page && !page.missing && (page.extract || page.title); });
+            pages.sort(function(a,b) {
+              var aa = String(a.title || '').trim() === q ? 0 : 1;
+              var bb = String(b.title || '').trim() === q ? 0 : 1;
+              return aa - bb;
+            });
+            return pages.length ? { source: source.name, page: pages[0], alternatives: pages.slice(1,4) } : null;
+          }).finally(function(){ if (timeout) clearTimeout(timeout); });
+        }
+
+        function trySource(index, lastError) {
+          if (index >= sources.length) {
             showWordCheckResult(
-              '<div class="word-check-status">در معین و جست‌وجوی واژه‌نامه‌ای آنلاین، مدخل دقیقی پیدا نشد.</div>' +
+              '<div class="word-check-status">در منابع آنلاینِ قابل‌دسترسی مدخل مناسبی پیدا نشد.</div>' +
               '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
-              '<div class="word-check-definition">این عبارت نادیده گرفته نشده؛ نتیجهٔ جست‌وجو ثبت شد، اما هنوز معنی و املای تأییدشده‌ای برای آن پیدا نشده است. برای جلوگیری از ارائهٔ اطلاعات ساختگی، معنی حدسی نمایش داده نمی‌شود.</div>' +
+              '<div class="word-check-definition">جست‌وجوی خودکار در ویکی‌واژهٔ فارسی، ویکی‌پدیای فارسی و ویکی‌واژهٔ انگلیسی انجام شد؛ اما نتیجهٔ قابل اتکایی برنگشت. معنی حدسی نمایش داده نمی‌شود.</div>' +
               renderWordCheckSuggestions(suggestions, query) +
-              '<div class="word-check-meta">جست‌وجوی آنلاین در همین صفحه انجام شد؛ مدخل تأییدشده‌ای در منبع پیدا نشد.</div>'
+              '<div class="word-check-meta">' + (lastError ? 'برخی منابع به‌دلیل محدودیت اتصال پاسخ ندادند.' : 'همهٔ منابع پاسخ دادند، اما مدخل مرتبطی نداشتند.') + '</div>'
             );
             return;
           }
-          var titles = results.map(function(item){ return item.title; });
-          var pageUrl = 'https://fa.wiktionary.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(titles.join('|'));
-          return fetch(pageUrl).then(function(response){ if(!response.ok) throw new Error('network'); return response.json(); }).then(function(pageData) {
-            var pages = pageData && pageData.query && pageData.query.pages ? pageData.query.pages : {};
-            var pageItems = Object.keys(pages).map(function(id){ return pages[id]; }).filter(function(page){ return page && !page.missing; });
-            var best = pageItems[0];
-            var title = best && best.title ? best.title : titles[0];
-            var extract = best && best.extract ? best.extract : '';
+          searchSource(sources[index]).then(function(result) {
+            if (!result) return trySource(index + 1, lastError);
+            var page = result.page;
+            var extract = String(page.extract || '').trim();
+            var alternatives = result.alternatives.length
+              ? '<div class="word-check-meta">مدخل‌های مرتبط دیگر: ' + result.alternatives.map(function(item){ return escapeHtml(item.title || ''); }).join('، ') + '</div>'
+              : '';
             showWordCheckResult(
-              '<div class="word-check-status">نتیجه از ویکی‌واژهٔ فارسی</div>' +
-              '<div class="word-check-correct">' + escapeHtml(title) + '</div>' +
-              '<div class="word-check-definition">' + (extract ? escapeHtml(extract.slice(0, 5000)) : 'مدخل پیدا شد، اما توضیح متنی قابل دریافت نبود. برای مشاهدهٔ صفحهٔ کامل از پیوند زیر استفاده کن.') + '</div>' +
+              '<div class="word-check-status">نتیجهٔ جست‌وجوی آنلاین از ' + escapeHtml(result.source) + '</div>' +
+              '<div class="word-check-correct">' + escapeHtml(page.title || q) + '</div>' +
+              '<div class="word-check-definition">' + (extract ? escapeHtml(extract.slice(0, 5000)) : 'عنوان مرتبط پیدا شد، اما این منبع توضیح متنی برای آن برنگرداند.') + '</div>' +
               renderWordCheckSuggestions(suggestions, query) +
-              '<div class="word-check-meta">منبع: واژه‌نامهٔ ویکی‌واژهٔ فارسی؛ نتیجه بدون خروج از برنامه دریافت و نمایش داده شد.</div>' +
-              '<div class="word-check-meta">تطبیق آنلاین ممکن است شامل واژه‌های هم‌ریشه یا مدخل‌های مشابه باشد؛ عنوان مدخل و متن منبع را بررسی کن.</div>'
+              '<div class="word-check-meta">منبع: ' + escapeHtml(result.source) + '؛ نتیجه داخل همین صفحه دریافت و نمایش داده شد.</div>' +
+              '<div class="word-check-meta">توجه: اگر نتیجه دانشنامه‌ای باشد، ممکن است توضیح موضوع باشد نه معنی لغت‌نامه‌ای.</div>' +
+              alternatives
             );
+          }).catch(function() {
+            trySource(index + 1, true);
           });
-        }).catch(function() {
-          showWordCheckResult(
-            '<div class="word-check-status">اتصال به منبع آنلاین برقرار نشد.</div>' +
-            '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
-            '<div class="word-check-definition">واژه در معین پیدا نشد و اتصال به منبع آنلاین برقرار نشد؛ بنابراین معنی تأییدنشده‌ای نمایش داده نمی‌شود. پس از برقراری اینترنت دوباره بررسی کن.</div>' +
-            renderWordCheckSuggestions(suggestions, query) +
-            '<div class="word-check-meta">جست‌وجو در منبع آنلاین انجام نشد؛ برای دیدن نتیجه، اتصال اینترنت را بررسی و دوباره امتحان کن.</div>'
-          );
-        });
+        }
+        trySource(0, false);
       }
 
       function checkWord(query) {
