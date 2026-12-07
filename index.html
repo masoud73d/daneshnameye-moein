@@ -2048,7 +2048,7 @@
               '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
               '<div class="word-check-definition">این عبارت نادیده گرفته نشده؛ نتیجهٔ جست‌وجو ثبت شد، اما هنوز معنی و املای تأییدشده‌ای برای آن پیدا نشده است. برای جلوگیری از ارائهٔ اطلاعات ساختگی، معنی حدسی نمایش داده نمی‌شود.</div>' +
               renderWordCheckSuggestions(suggestions, query) +
-              '<div class="word-check-links"><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/w/index.php?search=' + encodeURIComponent(q) + '">جست‌وجوی بیشتر در ویکی‌واژه</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=' + encodeURIComponent('معنی ' + q + ' واژه') + '">جست‌وجوی وب برای این واژه</a></div>'
+              '<div class="word-check-meta">جست‌وجوی آنلاین در همین صفحه انجام شد؛ مدخل تأییدشده‌ای در منبع پیدا نشد.</div>'
             );
             return;
           }
@@ -2065,7 +2065,7 @@
               '<div class="word-check-correct">' + escapeHtml(title) + '</div>' +
               '<div class="word-check-definition">' + (extract ? escapeHtml(extract.slice(0, 5000)) : 'مدخل پیدا شد، اما توضیح متنی قابل دریافت نبود. برای مشاهدهٔ صفحهٔ کامل از پیوند زیر استفاده کن.') + '</div>' +
               renderWordCheckSuggestions(suggestions, query) +
-              '<div class="word-check-links"><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_')) + '">مشاهدهٔ مدخل و منبع</a><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/w/index.php?search=' + encodeURIComponent(q) + '">نتایج بیشتر</a></div>' +
+              '<div class="word-check-meta">منبع: واژه‌نامهٔ ویکی‌واژهٔ فارسی؛ نتیجه بدون خروج از برنامه دریافت و نمایش داده شد.</div>' +
               '<div class="word-check-meta">تطبیق آنلاین ممکن است شامل واژه‌های هم‌ریشه یا مدخل‌های مشابه باشد؛ عنوان مدخل و متن منبع را بررسی کن.</div>'
             );
           });
@@ -2073,9 +2073,9 @@
           showWordCheckResult(
             '<div class="word-check-status">اتصال به منبع آنلاین برقرار نشد.</div>' +
             '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
-            '<div class="word-check-definition">واژه در معین پیدا نشد و به‌دلیل در دسترس نبودن اینترنت، معنی آنلاین قابل تأیید نیست. نتیجه خالی رها نشده و پیوند جست‌وجوی مستقیم در دسترس است.</div>' +
+            '<div class="word-check-definition">واژه در معین پیدا نشد و اتصال به منبع آنلاین برقرار نشد؛ بنابراین معنی تأییدنشده‌ای نمایش داده نمی‌شود. پس از برقراری اینترنت دوباره بررسی کن.</div>' +
             renderWordCheckSuggestions(suggestions, query) +
-            '<div class="word-check-links"><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/w/index.php?search=' + encodeURIComponent(q) + '">جست‌وجو در ویکی‌واژه</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=' + encodeURIComponent('معنی ' + q) + '">جست‌وجوی وب</a></div>'
+            '<div class="word-check-meta">جست‌وجو در منبع آنلاین انجام نشد؛ برای دیدن نتیجه، اتصال اینترنت را بررسی و دوباره امتحان کن.</div>'
           );
         });
       }
