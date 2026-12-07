@@ -2046,21 +2046,60 @@
 
         function fetchOnlineResource(url, options) {
           var requestOptions = Object.assign({}, options || {}, { credentials: 'omit' });
-          // ابتدا از واسطهٔ CORS برای دریافت محتوای عمومی استفاده می‌کنیم؛
-          // اگر واسطه در دسترس نبود، اتصال مستقیم هم امتحان می‌شود.
-          var proxyUrl = 'https://proxy.cors.dev/' + url;
-          return fetch(proxyUrl, requestOptions).then(function(response) {
-            if (!response.ok) throw new Error('واسطهٔ آنلاین: HTTP ' + response.status);
-            return response;
-          }).catch(function(proxyError) {
-            return fetch(url, requestOptions).then(function(response) {
-              if (!response.ok) throw new Error('اتصال مستقیم: HTTP ' + response.status);
+          // واسطهٔ قبلی (proxy.cors.dev) خطای 410 می‌داد؛ چند مسیر عمومی را به‌ترتیب امتحان می‌کنیم.
+          var proxyUrls = [
+            'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+            'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url)
+          ];
+          function tryProxy(index, lastError) {
+            if (index >= proxyUrls.length) {
+              return fetch(url, requestOptions).then(function(response) {
+                if (!response.ok) throw new Error('اتصال مستقیم: HTTP ' + response.status);
+                return response;
+              }).catch(function(directError) {
+                var proxyMessage = lastError && lastError.message ? lastError.message : 'همهٔ واسطه‌ها پاسخ ندادند';
+                var directMessage = directError && directError.message ? directError.message : 'خطای اتصال مستقیم';
+                throw new Error('واسطه‌ها: ' + proxyMessage + '؛ اتصال مستقیم: ' + directMessage);
+              });
+            }
+            return fetch(proxyUrls[index], requestOptions).then(function(response) {
+              if (!response.ok) throw new Error('HTTP ' + response.status);
               return response;
-            }).catch(function(directError) {
-              var proxyMessage = proxyError && proxyError.message ? proxyError.message : 'خطای واسطه';
-              var directMessage = directError && directError.message ? directError.message : 'خطای اتصال مستقیم';
-              throw new Error('واسطه: ' + proxyMessage + '؛ اتصال مستقیم: ' + directMessage);
+            }).catch(function(error) {
+              return tryProxy(index + 1, error);
             });
+          }
+          return tryProxy(0, null);
+        }
+
+        function searchAbadisWeb(query, signal) {
+          // جست‌وجوی وب برای پیدا کردن املای درست یا صفحهٔ نزدیک در آبادیس.
+          var searchUrl = 'https://html.duckduckgo.com/html/?q=' +
+            encodeURIComponent(query + ' site:abadis.ir/fatofa/');
+          return fetchOnlineResource(searchUrl, {
+            method: 'GET', mode: 'cors', credentials: 'omit',
+            signal: signal || undefined
+          }).then(function(response) { return response.text(); }).then(function(markup) {
+            var parsed = new DOMParser().parseFromString(markup, 'text/html');
+            var anchors = Array.prototype.slice.call(parsed.querySelectorAll('a.result__a, a[href*="abadis.ir/fatofa/"]'));
+            for (var i = 0; i < anchors.length; i++) {
+              var href = anchors[i].getAttribute('href') || '';
+              try {
+                if (href.indexOf('uddg=') >= 0) href = new URL(href, 'https://duckduckgo.com').searchParams.get('uddg') || href;
+                href = new URL(href, 'https://abadis.ir').href;
+              } catch (e) { continue; }
+              if (!/^https?:\/\/abadis\.ir\/fatofa\//i.test(href)) continue;
+              var title = String(anchors[i].textContent || '').replace(/\s+/g, ' ').trim();
+              var resultNode = anchors[i].closest('.result') || anchors[i].parentElement;
+              var snippetNode = resultNode ? resultNode.querySelector('.result__snippet') : null;
+              var snippet = String(snippetNode ? snippetNode.textContent : '').replace(/\s+/g, ' ').trim();
+              if (title || snippet) return {
+                source: 'آبادیس (جست‌وجوی وب)',
+                page: { title: title || query, extract: snippet || 'صفحهٔ مرتبط آبادیس پیدا شد؛ برای جزئیات بیشتر عنوان را بررسی کنید.' },
+                alternatives: []
+              };
+            }
+            return null;
           });
         }
 
@@ -2107,6 +2146,9 @@
                 page: { title: pageTitle, extract: extract.slice(0, 6500) },
                 alternatives: []
               } : null;
+            }).then(function(result) {
+              if (result) return result;
+              return searchAbadisWeb(q, controller ? controller.signal : null);
             }).finally(function(){ if (timeout) clearTimeout(timeout); });
           }
 
