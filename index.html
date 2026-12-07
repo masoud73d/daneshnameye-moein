@@ -2171,24 +2171,25 @@
               var raw = window.AndroidApp.searchDuckDuckGoHtml(String(variant || '') + ' معنی تعریف واژه');
               if (raw && raw.length > 100) {
                 var doc = new DOMParser().parseFromString(raw, 'text/html');
-                var nodes = Array.prototype.slice.call(doc.querySelectorAll('.result'));
+                var nodes = Array.prototype.slice.call(doc.querySelectorAll('.result, li.b_algo, .b_algo, div.MjjYud'));
                 var results = [];
                 nodes.forEach(function(node) {
                   if (results.length >= 6) return;
-                  var link = node.querySelector('.result__a, .result-link');
-                  var snippet = node.querySelector('.result__snippet, .result-snippet');
+                  var link = node.querySelector('.result__a, .result-link, h2 a, h3 a');
                   if (!link) return;
                   var title = cleanText(link.textContent || '');
+                  var snippet = node.querySelector('.result__snippet, .result-snippet, .b_caption p, .VwiC3b, [data-result="snippet"]');
                   var description = cleanText(snippet ? snippet.textContent : '');
+                  if (!description) description = cleanText(node.textContent || '').replace(title, '').trim().slice(0, 420);
                   var href = link.getAttribute('href') || '';
                   try {
-                    var parsed = new URL(href, 'https://html.duckduckgo.com');
-                    var redirected = parsed.searchParams.get('uddg');
+                    var parsed = new URL(href, 'https://www.bing.com');
+                    var redirected = parsed.searchParams.get('uddg') || parsed.searchParams.get('url') || parsed.searchParams.get('q');
                     href = redirected || parsed.href;
                   } catch (e) {}
-                  if (!title || !description || /duckduckgo\.com/i.test(href)) return;
+                  if (!title || /^(https?:\/\/)?(www\.)?(duckduckgo|bing|google)\.com\//i.test(href)) return;
                   if (!results.some(function(item){return item.title === title;})) {
-                    results.push({title:title,description:description});
+                    results.push({title:title,description:description || 'خلاصه‌ای برای این نتیجه ارائه نشده است.'});
                   }
                 });
                 if (results.length) {
