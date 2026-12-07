@@ -2089,9 +2089,9 @@
               renderWordCheckSuggestions(suggestions, query) +
               '<div class="word-check-meta">' + (lastError ? 'برخی منابع به‌دلیل محدودیت اتصال پاسخ ندادند.' : 'همهٔ منابع پاسخ دادند، اما مدخل مرتبطی نداشتند.') + '</div>'
             );
-            return;
+            return Promise.resolve(null);
           }
-          searchSource(sources[index]).then(function(result) {
+          return searchSource(sources[index]).then(function(result) {
             if (!result) return trySource(index + 1, lastError);
             var page = result.page;
             var extract = String(page.extract || '').trim();
@@ -2108,10 +2108,10 @@
               alternatives
             );
           }).catch(function() {
-            trySource(index + 1, true);
+            return trySource(index + 1, true);
           });
         }
-        trySource(0, false);
+        return trySource(0, false);
       }
 
       function checkWord(query) {
