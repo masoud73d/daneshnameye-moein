@@ -874,6 +874,32 @@
   .definition-text { white-space: pre-line; }
     .data-source-credit { margin: 24px auto 16px; max-width: 1100px; padding: 12px 18px; color: var(--text-soft); font-size: .78rem; text-align: center; line-height: 1.8; }
     .data-source-credit a { color: var(--accent); font-weight: 800; text-decoration: none; }
+
+    /* ویراستار و اصلاح‌گر واژه */
+    .word-check-panel { background:var(--bg-card); border:1.5px solid var(--border); border-radius:20px; padding:18px; box-shadow:var(--shadow); position:relative; overflow:hidden; }
+    .word-check-panel::before { content:""; position:absolute; inset-inline:0; top:0; height:4px; background:var(--accent-gradient); }
+    .word-check-head { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+    .word-check-icon { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:14px; color:#fff; background:var(--accent-gradient); }
+    .word-check-title { margin:0; font-size:1.08rem; font-weight:900; }
+    .word-check-hint { margin:0 0 14px; color:var(--text-soft); font-size:.84rem; }
+    .word-check-form { display:flex; gap:9px; }
+    .word-check-input { flex:1; min-width:0; padding:12px 14px; border:1.5px solid var(--border); border-radius:13px; background:var(--bg-muted); color:var(--text-main); font:inherit; font-weight:700; outline:none; }
+    .word-check-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring); background:var(--bg-elevated); }
+    .word-check-submit { border:0; border-radius:13px; padding:0 20px; background:var(--accent-gradient); color:#fff; font:inherit; font-weight:900; cursor:pointer; }
+    .word-check-submit:disabled { opacity:.55; cursor:wait; }
+    .word-check-result { margin-top:14px; padding:15px; border:1px solid var(--border); border-radius:15px; background:var(--bg-muted); }
+    .word-check-result[hidden] { display:none; }
+    .word-check-status { font-weight:900; margin-bottom:8px; color:var(--accent); }
+    .word-check-correct { font-size:1.3rem; font-weight:900; color:var(--text-main); margin:4px 0 8px; overflow-wrap:anywhere; }
+    .word-check-definition { white-space:pre-line; line-height:1.9; overflow-wrap:anywhere; }
+    .word-check-meta { color:var(--text-soft); font-size:.8rem; margin-top:9px; }
+    .word-check-suggestions { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+    .word-check-suggestion { border:1px solid var(--border); background:var(--bg-card); color:var(--text-main); border-radius:999px; padding:6px 11px; font:inherit; font-size:.82rem; font-weight:800; cursor:pointer; }
+    .word-check-links { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; }
+    .word-check-links a { color:var(--accent); font-weight:800; font-size:.84rem; text-decoration:none; }
+    .word-check-loading { color:var(--text-soft); font-size:.88rem; }
+    @media(max-width:520px) { .word-check-form { flex-direction:column; } .word-check-submit { min-height:44px; } }
+
   </style>
 </head>
 <body>
@@ -919,6 +945,7 @@
       </a>
 
       <div class="header-actions">
+        <button id="btn-word-checker" type="button" class="btn-top" aria-label="ویراستار و اصلاح‌گر واژه">ویراستار واژه</button>
         <button id="btn-bookmarks" type="button" class="btn-top">
           <span>ذخیره‌شده‌ها</span>
           <span id="bookmarks-badge" class="badge-count">۰</span>
@@ -1010,6 +1037,21 @@
         </div>
         <button id="btn-reset-filters" type="button" class="reset-link-btn">بازنشانی فیلترها</button>
       </div>
+    </section>
+
+    <section id="word-checker" class="word-check-panel" aria-label="ویراستار و اصلاح‌گر واژه">
+      <div class="word-check-head">
+        <span class="word-check-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="m9 8 2 5 2-5"/></svg>
+        </span>
+        <h2 class="word-check-title">ویراستار و اصلاح‌گر واژه</h2>
+      </div>
+      <p class="word-check-hint">واژه را بنویس تا املای آن، شکل درست نوشتار و معنی‌اش بررسی شود. اگر در معین نبود، جست‌وجوی اینترنتی انجام می‌شود.</p>
+      <form id="word-check-form" class="word-check-form">
+        <input id="word-check-input" class="word-check-input" type="search" dir="auto" autocomplete="off" placeholder="مثلاً: مسعول، اتمسفر، مسئولیت..." aria-label="واژه برای بررسی" />
+        <button id="word-check-submit" class="word-check-submit" type="submit">بررسی واژه</button>
+      </form>
+      <div id="word-check-result" class="word-check-result" aria-live="polite" hidden></div>
     </section>
 
     <div class="content-grid">
@@ -1934,6 +1976,165 @@
         }
       }
 
+
+      // =====================================================================
+      // ویراستار واژه: جست‌وجوی محلی، پیشنهاد املایی و پشتیبان اینترنتی
+      // =====================================================================
+      function wordCheckDistance(a, b) {
+        if (Math.abs(a.length - b.length) > 2) return 99;
+        var prev = [];
+        for (var j = 0; j <= b.length; j++) prev[j] = j;
+        for (var i = 1; i <= a.length; i++) {
+          var curr = [i], rowMin = i;
+          for (var k = 1; k <= b.length; k++) {
+            var cost = a.charAt(i - 1) === b.charAt(k - 1) ? 0 : 1;
+            curr[k] = Math.min(curr[k - 1] + 1, prev[k] + 1, prev[k - 1] + cost);
+            if (curr[k] < rowMin) rowMin = curr[k];
+          }
+          if (rowMin > 2) return 99;
+          prev = curr;
+        }
+        return prev[b.length];
+      }
+
+      function findWordSuggestions(query) {
+        var key = normalizeWordKey(query);
+        var first = key.charAt(0);
+        var maxDistance = key.length <= 4 ? 1 : 2;
+        var found = [];
+        for (var i = 0; i < DICTIONARY_WORDS.length; i++) {
+          var candidate = DICTIONARY_WORDS[i];
+          var other = candidate.searchKey;
+          if (!other || other === key || other.charAt(0) !== first || Math.abs(other.length - key.length) > maxDistance) continue;
+          var distance = wordCheckDistance(key, other);
+          if (distance <= maxDistance) {
+            found.push({ entry: candidate, distance: distance });
+            if (found.length > 35) found.sort(function(a,b){ return a.distance-b.distance; }).splice(8);
+          }
+        }
+        found.sort(function(a,b){ return a.distance-b.distance || a.entry.word.length-b.entry.word.length; });
+        return found.slice(0, 6);
+      }
+
+      function renderWordCheckSuggestions(items, input) {
+        if (!items.length) return '';
+        var html = '<div class="word-check-meta">شکل‌های نزدیک در فرهنگ معین (پیشنهاد احتمالی، نه اصلاح قطعی):</div><div class="word-check-suggestions">';
+        for (var i = 0; i < items.length; i++) {
+          html += '<button type="button" class="word-check-suggestion" data-word-check-suggestion="' + escapeHtml(items[i].entry.word) + '">' + escapeHtml(items[i].entry.word) + '</button>';
+        }
+        return html + '</div>';
+      }
+
+      function showWordCheckResult(html) {
+        var box = document.getElementById('word-check-result');
+        if (!box) return;
+        box.innerHTML = html;
+        box.hidden = false;
+      }
+
+      function lookupOnlineWord(query, suggestions) {
+        var box = document.getElementById('word-check-result');
+        var q = query.trim();
+        showWordCheckResult('<div class="word-check-loading">واژه در معین پیدا نشد؛ در حال جست‌وجو در واژه‌نامهٔ ویکی‌واژه...</div>' + renderWordCheckSuggestions(suggestions, query));
+        var apiUrl = 'https://fa.wiktionary.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(q) + '&srnamespace=0&srlimit=5&format=json&origin=*';
+        fetch(apiUrl).then(function(response) {
+          if (!response.ok) throw new Error('network');
+          return response.json();
+        }).then(function(data) {
+          var results = data && data.query && Array.isArray(data.query.search) ? data.query.search : [];
+          if (!results.length) {
+            showWordCheckResult(
+              '<div class="word-check-status">در معین و جست‌وجوی واژه‌نامه‌ای آنلاین، مدخل دقیقی پیدا نشد.</div>' +
+              '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
+              '<div class="word-check-definition">این عبارت نادیده گرفته نشده؛ نتیجهٔ جست‌وجو ثبت شد، اما هنوز معنی و املای تأییدشده‌ای برای آن پیدا نشده است. برای جلوگیری از ارائهٔ اطلاعات ساختگی، معنی حدسی نمایش داده نمی‌شود.</div>' +
+              renderWordCheckSuggestions(suggestions, query) +
+              '<div class="word-check-links"><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/w/index.php?search=' + encodeURIComponent(q) + '">جست‌وجوی بیشتر در ویکی‌واژه</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=' + encodeURIComponent('معنی ' + q + ' واژه') + '">جست‌وجوی وب برای این واژه</a></div>'
+            );
+            return;
+          }
+          var titles = results.map(function(item){ return item.title; });
+          var pageUrl = 'https://fa.wiktionary.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&origin=*&titles=' + encodeURIComponent(titles.join('|'));
+          return fetch(pageUrl).then(function(response){ if(!response.ok) throw new Error('network'); return response.json(); }).then(function(pageData) {
+            var pages = pageData && pageData.query && pageData.query.pages ? pageData.query.pages : {};
+            var pageItems = Object.keys(pages).map(function(id){ return pages[id]; }).filter(function(page){ return page && !page.missing; });
+            var best = pageItems[0];
+            var title = best && best.title ? best.title : titles[0];
+            var extract = best && best.extract ? best.extract : '';
+            showWordCheckResult(
+              '<div class="word-check-status">نتیجه از ویکی‌واژهٔ فارسی</div>' +
+              '<div class="word-check-correct">' + escapeHtml(title) + '</div>' +
+              '<div class="word-check-definition">' + (extract ? escapeHtml(extract.slice(0, 5000)) : 'مدخل پیدا شد، اما توضیح متنی قابل دریافت نبود. برای مشاهدهٔ صفحهٔ کامل از پیوند زیر استفاده کن.') + '</div>' +
+              renderWordCheckSuggestions(suggestions, query) +
+              '<div class="word-check-links"><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_')) + '">مشاهدهٔ مدخل و منبع</a><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/w/index.php?search=' + encodeURIComponent(q) + '">نتایج بیشتر</a></div>' +
+              '<div class="word-check-meta">تطبیق آنلاین ممکن است شامل واژه‌های هم‌ریشه یا مدخل‌های مشابه باشد؛ عنوان مدخل و متن منبع را بررسی کن.</div>'
+            );
+          });
+        }).catch(function() {
+          showWordCheckResult(
+            '<div class="word-check-status">اتصال به منبع آنلاین برقرار نشد.</div>' +
+            '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
+            '<div class="word-check-definition">واژه در معین پیدا نشد و به‌دلیل در دسترس نبودن اینترنت، معنی آنلاین قابل تأیید نیست. نتیجه خالی رها نشده و پیوند جست‌وجوی مستقیم در دسترس است.</div>' +
+            renderWordCheckSuggestions(suggestions, query) +
+            '<div class="word-check-links"><a target="_blank" rel="noopener" href="https://fa.wiktionary.org/w/index.php?search=' + encodeURIComponent(q) + '">جست‌وجو در ویکی‌واژه</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=' + encodeURIComponent('معنی ' + q) + '">جست‌وجوی وب</a></div>'
+          );
+        });
+      }
+
+      function checkWord(query) {
+        var q = String(query || '').trim();
+        if (!q) return;
+        var submit = document.getElementById('word-check-submit');
+        if (submit) { submit.disabled = true; submit.textContent = 'در حال بررسی...'; }
+        var normalized = normalizeWordKey(q);
+        var exact = null;
+        for (var i = 0; i < DICTIONARY_WORDS.length; i++) {
+          if (normalizeWordKey(DICTIONARY_WORDS[i].word) === normalized) { exact = DICTIONARY_WORDS[i]; break; }
+        }
+        if (exact) {
+          showWordCheckResult(
+            '<div class="word-check-status">واژه در فرهنگ معین پیدا شد</div>' +
+            '<div class="word-check-correct">' + escapeHtml(exact.word) + '</div>' +
+            '<div class="word-check-definition">' + escapeHtml(exact.definition) + '</div>' +
+            (exact.pronunciation ? '<div class="word-check-meta">راهنمای تلفظ ثبت‌شده: /' + escapeHtml(exact.pronunciation) + '/</div>' : '') +
+            '<div class="word-check-meta">منبع: داده‌های فرهنگ معینِ موجود در همین دانشنامه. شکل نوشتاری ورودی پس از یکسان‌سازی حروف عربی/فارسی و فاصلهٔ مجازی با مدخل تطبیق داده شد.</div>'
+          );
+          if (submit) { submit.disabled = false; submit.textContent = 'بررسی واژه'; }
+          return;
+        }
+        var suggestions = findWordSuggestions(q);
+        lookupOnlineWord(q, suggestions).finally(function() {
+          if (submit) { submit.disabled = false; submit.textContent = 'بررسی واژه'; }
+        });
+      }
+
+      function bindWordChecker() {
+        var form = document.getElementById('word-check-form');
+        var input = document.getElementById('word-check-input');
+        var nav = document.getElementById('btn-word-checker');
+        if (form && input) {
+          form.addEventListener('submit', function(event) {
+            event.preventDefault();
+            checkWord(input.value);
+          });
+          input.addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') { event.preventDefault(); checkWord(input.value); }
+          });
+        }
+        if (nav) nav.addEventListener('click', function() {
+          var panel = document.getElementById('word-checker');
+          if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior:'smooth', block:'start' });
+          if (input) input.focus({ preventScroll:true });
+        });
+        var result = document.getElementById('word-check-result');
+        if (result) result.addEventListener('click', function(event) {
+          var btn = event.target.closest ? event.target.closest('[data-word-check-suggestion]') : null;
+          if (!btn) return;
+          var value = btn.getAttribute('data-word-check-suggestion');
+          if (input) input.value = value;
+          checkWord(value);
+        });
+      }
+
       // =====================================================================
       // ۷. اتصال رویدادها و راه‌اندازی فوری بدون توقف
       // =====================================================================
@@ -2140,6 +2341,7 @@
           loadPreferences();
           applyTheme(state.darkMode);
           bindEvents();
+          bindWordChecker();
           render();
           updateScrollButtonsState();
           flushReadyCallbacks();
