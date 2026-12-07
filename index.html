@@ -2066,7 +2066,7 @@
               var headings = parsed.querySelectorAll('h2, h3');
               headings.forEach(function(heading) {
                 var headingText = String(heading.textContent || '').trim();
-                if (!headingText) return;
+                if (!headingText || /پیشنهاد کاربران|نظرات|دیدگاه|کامنت|comments?/i.test(headingText)) return;
                 var parts = [];
                 var node = heading.nextElementSibling;
                 while (node && !/^(H1|H2|H3)$/.test(node.tagName)) {
