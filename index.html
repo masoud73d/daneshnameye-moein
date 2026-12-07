@@ -2033,7 +2033,7 @@
       }
 
       function lookupOnlineWord(query, suggestions) {
-        var q = String(query || '').trim().replace(/[\\u064B-\\u065F\\u0670]/g, '').replace(/[\\u064A]/g, '\\u06CC').replace(/[\\u0643]/g, '\\u06A9').replace(/\\s+/g, ' ');
+        var q = String(query || '').trim().replace(/[\u064B-\u065F\u0670]/g, '').replace(/[\u064A]/g, '\u06CC').replace(/[\u0643]/g, '\u06A9').replace(/\s+/g, ' ');
         showWordCheckResult('<div class="word-check-loading">واژه در معین پیدا نشد؛ در حال جست‌وجو در چند منبع آنلاین...</div>' + renderWordCheckSuggestions(suggestions, query));
 
         // جست‌وجوی عمومی: ابتدا ویکی‌واژه، سپس دانشنامهٔ ویکی‌پدیای فارسی.
@@ -2080,6 +2080,7 @@
           }).finally(function(){ if (timeout) clearTimeout(timeout); });
         }
 
+        var lastErrorMessage = '';
         function trySource(index, lastError) {
           if (index >= sources.length) {
             showWordCheckResult(
@@ -2087,7 +2088,7 @@
               '<div class="word-check-correct">' + escapeHtml(q) + '</div>' +
               '<div class="word-check-definition">جست‌وجوی خودکار در ویکی‌واژهٔ فارسی، ویکی‌پدیای فارسی و ویکی‌واژهٔ انگلیسی انجام شد؛ اما نتیجهٔ قابل اتکایی برنگشت. معنی حدسی نمایش داده نمی‌شود.</div>' +
               renderWordCheckSuggestions(suggestions, query) +
-              '<div class="word-check-meta">' + (lastError ? 'برخی منابع به‌دلیل محدودیت اتصال پاسخ ندادند.' : 'همهٔ منابع پاسخ دادند، اما مدخل مرتبطی نداشتند.') + '</div>'
+              '<div class="word-check-meta">' + (lastError ? 'برخی منابع به‌دلیل محدودیت اتصال پاسخ ندادند.' : 'همهٔ منابع پاسخ دادند، اما مدخل مرتبطی نداشتند.') + (lastErrorMessage ? ' جزئیات خطا: ' + escapeHtml(lastErrorMessage) : '') + '</div>'
             );
             return Promise.resolve(null);
           }
@@ -2107,7 +2108,10 @@
               '<div class="word-check-meta">توجه: اگر نتیجه دانشنامه‌ای باشد، ممکن است توضیح موضوع باشد نه معنی لغت‌نامه‌ای.</div>' +
               alternatives
             );
-          }).catch(function() {
+          }).catch(function(error) {
+            lastErrorMessage = error && error.name === 'AbortError'
+              ? 'زمان انتظار برای پاسخ منبع تمام شد.'
+              : (error && error.message ? String(error.message) : 'خطای شبکه یا دسترسی به منبع');
             return trySource(index + 1, true);
           });
         }
