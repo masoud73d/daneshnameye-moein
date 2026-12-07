@@ -2046,39 +2046,46 @@
 
         function fetchOnlineResource(url, options) {
           var requestOptions = Object.assign({}, options || {}, { credentials: 'omit' });
-          // واسطهٔ قبلی (proxy.cors.dev) خطای 410 می‌داد؛ چند مسیر عمومی را به‌ترتیب امتحان می‌کنیم.
+          // هر مسیر مهلت مستقل دارد؛ یک AbortController مشترک همهٔ جست‌وجو را قطع نمی‌کند.
+          delete requestOptions.signal;
           var proxyUrls = [
             'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
             'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url)
           ];
+          function requestWithTimeout(targetUrl) {
+            var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            var timer = controller ? setTimeout(function(){ controller.abort(); }, 9000) : null;
+            var opts = Object.assign({}, requestOptions);
+            if (controller) opts.signal = controller.signal;
+            return fetch(targetUrl, opts).then(function(response) {
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              return response;
+            }).catch(function(error) {
+              if (error && error.name === 'AbortError') throw new Error('مهلت این مسیر تمام شد (۹ ثانیه)');
+              throw error;
+            }).finally(function(){ if (timer) clearTimeout(timer); });
+          }
           function tryProxy(index, lastError) {
             if (index >= proxyUrls.length) {
-              return fetch(url, requestOptions).then(function(response) {
-                if (!response.ok) throw new Error('اتصال مستقیم: HTTP ' + response.status);
-                return response;
-              }).catch(function(directError) {
-                var proxyMessage = lastError && lastError.message ? lastError.message : 'همهٔ واسطه‌ها پاسخ ندادند';
+              return requestWithTimeout(url).catch(function(directError) {
+                var proxyMessage = lastError && lastError.message ? lastError.message : 'واسطه‌ها پاسخ ندادند';
                 var directMessage = directError && directError.message ? directError.message : 'خطای اتصال مستقیم';
                 throw new Error('واسطه‌ها: ' + proxyMessage + '؛ اتصال مستقیم: ' + directMessage);
               });
             }
-            return fetch(proxyUrls[index], requestOptions).then(function(response) {
-              if (!response.ok) throw new Error('HTTP ' + response.status);
-              return response;
-            }).catch(function(error) {
+            return requestWithTimeout(proxyUrls[index]).catch(function(error) {
               return tryProxy(index + 1, error);
             });
           }
           return tryProxy(0, null);
         }
 
-        function searchAbadisWeb(query, signal) {
+        function searchAbadisWeb(query) {
           // جست‌وجوی وب برای پیدا کردن املای درست یا صفحهٔ نزدیک در آبادیس.
           var searchUrl = 'https://html.duckduckgo.com/html/?q=' +
             encodeURIComponent(query + ' site:abadis.ir/fatofa/');
           return fetchOnlineResource(searchUrl, {
-            method: 'GET', mode: 'cors', credentials: 'omit',
-            signal: signal || undefined
+            method: 'GET', mode: 'cors', credentials: 'omit'
           }).then(function(response) { return response.text(); }).then(function(markup) {
             var parsed = new DOMParser().parseFromString(markup, 'text/html');
             var anchors = Array.prototype.slice.call(parsed.querySelectorAll('a.result__a, a[href*="abadis.ir/fatofa/"]'));
@@ -2104,15 +2111,12 @@
         }
 
         function searchSource(source) {
-          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          var timeout = controller ? setTimeout(function(){ controller.abort(); }, 15000) : null;
           if (source.type === 'abadis') {
             var abadisUrl = source.url + encodeURIComponent(q).replace(/%20/g, '-') + '/';
             return fetchOnlineResource(abadisUrl, {
               method: 'GET',
               mode: 'cors',
-              credentials: 'omit',
-              signal: controller ? controller.signal : undefined
+              credentials: 'omit'
             }).then(function(response) {
               if (!response.ok) throw new Error('آبادیس: HTTP ' + response.status);
               return response.text();
@@ -2146,10 +2150,13 @@
                 page: { title: pageTitle, extract: extract.slice(0, 6500) },
                 alternatives: []
               } : null;
+            }).catch(function() {
+              return null;
             }).then(function(result) {
               if (result) return result;
-              return searchAbadisWeb(q, controller ? controller.signal : null);
-            }).finally(function(){ if (timeout) clearTimeout(timeout); });
+              // جست‌وجوی وب مستقل است و با پایان مهلت درخواست مستقیم لغو نمی‌شود.
+              return searchAbadisWeb(q);
+            });
           }
 
           var params = new URLSearchParams({
@@ -2168,8 +2175,7 @@
           return fetchOnlineResource(source.url + '?' + params.toString(), {
             method: 'GET',
             mode: 'cors',
-            credentials: 'omit',
-            signal: controller ? controller.signal : undefined
+            credentials: 'omit'
           }).then(function(response) {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             return response.json();
@@ -2182,7 +2188,7 @@
               return aa - bb;
             });
             return pages.length ? { source: source.name, page: pages[0], alternatives: pages.slice(1,4) } : null;
-          }).finally(function(){ if (timeout) clearTimeout(timeout); });
+          });
         }
 
         var lastErrorMessage = '';
